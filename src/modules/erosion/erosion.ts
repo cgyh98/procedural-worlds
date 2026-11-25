@@ -28,6 +28,23 @@ export type ErosionParams = {
   lifetime: number // max steps per droplet
 }
 
+// The Erosion step's default sliders, so another step (the flood fill) can carve the
+// same terrain the same way when the Erosion step hasn't been run yet.
+export const DEFAULT_EROSION: ErosionParams = {
+  inertia: 0.05,
+  capacity: 2,
+  minCapacity: 0.01,
+  erodeSpeed: 0.3,
+  depositSpeed: 0.3,
+  evaporateSpeed: 0.02,
+  gravity: 4,
+  lifetime: 40,
+}
+// 10,000 flows: enough to notch the bay's rim into narrow mouths, not so many that
+// they drain it. (Measured: at 60,000 flows every basin gets an outlet and no bay stays
+// enclosed at any tide; at ~10,000 the bays close at low tide and open at high tide.)
+export const DEFAULT_FLOWS = 10000
+
 // Height and slope at a fractional grid position (bilinear: blend the 4 corners).
 // The gradient points uphill; a droplet goes the other way.
 function heightAndGradient(map: Float32Array, n: number, x: number, y: number) {
@@ -114,4 +131,12 @@ export function simulateDroplet(map: Float32Array, n: number, p: ErosionParams, 
     water *= 1 - p.evaporateSpeed
     if (water < 0.01) break
   }
+}
+
+// Run a whole erosion in one go (no animation): `flows` droplets on a copy of the map.
+// Same seed as the Erosion step's first run, so the result matches what it carves.
+export function erodeFully(heights: Float32Array, n: number, rand: () => number, flows = DEFAULT_FLOWS, p = DEFAULT_EROSION) {
+  const map = heights.slice()
+  for (let d = 0; d < flows; d++) simulateDroplet(map, n, p, rand)
+  return map
 }

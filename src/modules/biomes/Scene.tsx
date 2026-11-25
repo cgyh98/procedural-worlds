@@ -3,13 +3,17 @@ import { useFrame } from '@react-three/fiber'
 import { button, useControls } from 'leva'
 import { AdditiveBlending, BufferGeometry, Color, Float32BufferAttribute, PointsMaterial } from 'three'
 import type { ModuleSceneProps } from '../types'
-import { useSeafloor, FLOOR_Y } from '../seafloor/useSeafloor'
+import { useSeafloor, FLOOR_Y, createSampler } from '../seafloor/useSeafloor'
 import { Terrain } from '../seafloor/Terrain'
 import { createGlowTexture } from '../../lib/glowTexture'
 import { classify, HABITATS, ZONES, type Classifier } from './classify'
 import { floodFromEdges, labelComponents, type Connectivity } from './floodFill'
 import { hash3 } from '../voxels/voxelMesh'
 import { clock as worldClock } from '../../clock/clock'
+import { bayTerrain } from '../../systems/bayTerrain'
+import { erodeFully, DEFAULT_FLOWS } from '../erosion/erosion'
+import { mulberry32 } from '../../lib/random'
+import { BayPlankton } from './BayPlankton'
 
 const BAY = new Color('#7ff0c0') // enclosed water: where the bioluminescent bays glow
 const UNFLOODED = new Color('#05070d') // during the flood animation: water not reached yet
@@ -18,7 +22,35 @@ const BAY_GLOW = new Color(0.4, 2.2, 1.3)
 
 export function BiomesScene({ debug }: ModuleSceneProps) {
   const seafloor = useSeafloor()
-  const { heights, resolution: n, size, depth, sampler, is2D } = seafloor
+  const { heights: rawHeights, resolution: n, size, depth, is2D, key } = seafloor
+
+  // ── The bay pipeline: which terrain this step floods ──
+  const source = useControls('Terrain (from steps 1–2)', {
+    terrain: {
+      value: 'eroded',
+      options: { 'Eroded (step 2)': 'eroded', 'Raw noise (step 1)': 'raw' },
+      hint: 'The bay is built in steps: noise terrain (step 1) → erosion carves channels (step 2) → this step floods it. Eroded uses the terrain the Erosion step carved (or carves it here with the default settings if you skipped that step). Raw floods the uncarved noise: compare how erosion opens channels and changes which bays stay enclosed.',
+    },
+  })
+  const { heights, terrainNote } = useMemo(() => {
+    if (source.terrain === 'raw') return { heights: rawHeights, terrainNote: 'raw noise (step 1)' }
+    if (bayTerrain.key === key && bayTerrain.heights && bayTerrain.flows > 0)
+      return { heights: bayTerrain.heights.slice(), terrainNote: `eroded in step 2 (${bayTerrain.flows.toLocaleString()} flows)` }
+    // Erosion step not run for this terrain: carve it here, same settings and seed as its first run
+    return { heights: erodeFully(rawHeights, n, mulberry32(12345)), terrainNote: `eroded here (${DEFAULT_FLOWS.toLocaleString()} flows, default settings)` }
+  }, [source.terrain, rawHeights, key, n])
+  const sampler = useMemo(() => createSampler(heights, n, size, depth), [heights, n, size, depth])
+
+  const currents = useControls('Currents through the mouth', {
+    plankton: {
+      value: 2500, min: 0, max: 8000, step: 100,
+      hint: 'How many plankton float in the water. The tide carries them: in through the bay mouths while the water rises, out while it falls. Enclosed water has no current, so plankton that get in stay and glow (debug: the current as arrows).',
+    },
+    speed: {
+      value: 3, min: 0, max: 10, step: 0.1,
+      hint: 'Strongest tidal current (world units per second), reached halfway between low and high water. The current follows the flood fill\'s distance from the open sea: inwards on the flood, outwards on the ebb.',
+    },
+  })
 
   const bio = useControls('Biomes', {
     classifier: {
@@ -37,7 +69,7 @@ export function BiomesScene({ debug }: ModuleSceneProps) {
     },
     level: {
       label: 'mean level',
-      value: -0.2, min: -1, max: 1, step: 0.01,
+      value: -0.25, min: -1, max: 1, step: 0.01,
       hint: 'The water surface (−1 = deepest point, 1 = highest ridge). Ground above it becomes islands. With "follow clock" on, this is the middle the tide swings around. Lower water: bays close off from the ocean.',
     },
     range: {
@@ -104,15 +136,17 @@ export function BiomesScene({ debug }: ModuleSceneProps) {
   }, [n, heights, level, tide.connectivity, flood, biomes, palette.length])
 
   const [, setStats] = useControls('Biome stats', () => ({
+    terrain: { value: '—', editable: false, hint: 'Which terrain this step floods (see Terrain, steps 1–2).' },
     water: { value: '—', editable: false, hint: 'Islands and enclosed bays at the current tide (counted by flood-fill labeling).' },
     regions: { value: '—', editable: false, hint: 'How many separate connected patches of each biome there are.' },
   }))
   useEffect(() => {
     setStats({
-      water: `${counts.islands} islands · ${counts.bays} bays`,
+      terrain: terrainNote,
+      water: `${counts.islands} islands · ${counts.bays} ${counts.bays === 1 ? "bay" : "bays"}`,
       regions: palette.map((b, i) => `${b.name} ${counts.perBiome[i]}`).join(' · '),
     })
-  }, [counts, palette, setStats])
+  }, [counts, palette, setStats, terrainNote])
 
   // 4. Flood animation: reveal cells in the order the flood reached them
   const [shown, setShown] = useState<number | null>(null) // null = no animation running
@@ -198,6 +232,16 @@ export function BiomesScene({ debug }: ModuleSceneProps) {
             <planeGeometry args={[size, size]} />
             <meshStandardMaterial color="#2a6fb8" emissive="#0b2a5c" transparent opacity={0.62} depthWrite={false} roughness={0.15} metalness={0.1} />
           </mesh>
+          <BayPlankton
+            n={n}
+            size={size}
+            y={waterY + 0.04}
+            water={(k) => heights[k] < level}
+            dist={flood.dist}
+            count={currents.plankton}
+            speed={currents.speed}
+            debug={debug}
+          />
           <points geometry={sparkles}>
             <pointsMaterial
               ref={sparkleMat}

@@ -109,7 +109,12 @@ export function useSeafloor() {
     }
   }, [sampler, is2D])
 
+  // A short id for THIS terrain (its generation settings). Lets later steps tell
+  // whether a result (e.g. the eroded terrain) was made from the same terrain.
+  const key = [map.noise, map.style, map.scale, map.octaves, map.persistence, map.lacunarity, map.seed, map.edge, map.resolution].join('|')
+
   return {
+    key,
     heights,
     resolution: map.resolution,
     size: MAP_SIZE,
@@ -123,7 +128,7 @@ export type Seafloor = ReturnType<typeof useSeafloor>
 
 // Bilinear sampling: a world position usually falls *between* grid vertices, so we
 // blend the 4 surrounding heights by how close the point is to each.
-function createSampler(heights: Float32Array, n: number, size: number, depth: number): SeafloorSampler {
+export function createSampler(heights: Float32Array, n: number, size: number, depth: number): SeafloorSampler {
   const cell = size / (n - 1)
   const clampIdx = (k: number) => Math.min(Math.max(k, 0), n - 1)
   const at = (i: number, j: number) => heights[clampIdx(j) * n + clampIdx(i)]
@@ -175,7 +180,7 @@ function createSampler(heights: Float32Array, n: number, size: number, depth: nu
 // ─────────────────────────────────────────────────────────────────────────────
 const DROP = 3 // how far the rim sinks, in normalized height units (× depth in world units)
 
-function applyEdgeFalloff(raw: Float32Array, n: number, width: number): Float32Array {
+export function applyEdgeFalloff(raw: Float32Array, n: number, width: number): Float32Array {
   if (width <= 0) return raw
   const out = new Float32Array(raw.length)
   const inner = 1 - width

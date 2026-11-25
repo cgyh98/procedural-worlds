@@ -7,6 +7,7 @@ import { useSeafloor, FLOOR_Y } from '../seafloor/useSeafloor'
 import { buildTerrainGeometry } from '../seafloor/terrainGeometry'
 import { mulberry32 } from '../../lib/random'
 import { simulateDroplet, type ErosionParams } from './erosion'
+import { bayTerrain } from '../../systems/bayTerrain'
 
 // Same cobalt depth ramp as the seafloor, kept short here
 const DEEP = new Color('#03061a')
@@ -19,7 +20,7 @@ const NEUTRAL = new Color('#1a2440')
 
 export function ErosionScene({ debug }: ModuleSceneProps) {
   const seafloor = useSeafloor()
-  const { heights: original, resolution: n, size, depth } = seafloor
+  const { heights: original, resolution: n, size, depth, key } = seafloor
 
   const [resetCount, setResetCount] = useState(0)
   const sim = useControls('Erosion', {
@@ -27,13 +28,13 @@ export function ErosionScene({ debug }: ModuleSceneProps) {
     reset: button(() => setResetCount((c) => c + 1)),
     dropletsPerFrame: {
       label: 'flows / frame',
-      value: 120, min: 0, max: 600, step: 10,
+      value: 40, min: 0, max: 600, step: 10,
       hint: 'How many sediment-flow "droplets" run each frame. More = faster erosion (and more CPU).',
     },
     maxThousands: {
       label: 'total flows (k)',
-      value: 60, min: 5, max: 300, step: 5,
-      hint: 'The simulation stops after this many droplets, in thousands (60 = 60,000).',
+      value: 10, min: 1, max: 300, step: 1,
+      hint: 'The simulation stops after this many droplets, in thousands (10 = 10,000). Around 10k the flows notch the bay\'s rim into narrow mouths. Push it to 60k+ and every basin gets carved an outlet: no bay stays enclosed (the next step will show it). Real erosion does the same: water always finds a way out.',
     },
     inertia: {
       value: 0.05, min: 0, max: 0.9, step: 0.01,
@@ -88,7 +89,11 @@ export function ErosionScene({ debug }: ModuleSceneProps) {
     working.current = original.slice()
     done.current = 0
     rand.current = mulberry32(12345 + resetCount)
-  }, [original, resetCount])
+    // Hand the carving terrain to the next step (the flood fill), tagged with its source
+    bayTerrain.key = key
+    bayTerrain.heights = working.current
+    bayTerrain.flows = 0
+  }, [original, resetCount, key])
 
   // Debug: the paths of the latest batch of droplets
   const pathGeometry = useMemo(() => {
@@ -124,6 +129,7 @@ export function ErosionScene({ debug }: ModuleSceneProps) {
       const batch = Math.min(sim.dropletsPerFrame, maxDroplets - done.current)
       for (let d = 0; d < batch; d++) simulateDroplet(map, n, params, rand.current, d < 40 ? path : undefined)
       done.current += batch
+      bayTerrain.flows = done.current
     }
 
     // 2. Copy the carved heights into the mesh, and colour it

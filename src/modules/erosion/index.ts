@@ -16,7 +16,7 @@ export const erosionModule: WorldModule = {
     'canyons and spreading sediment fans below. Each "droplet" is one such flow: it runs downhill, picks up ' +
     'sediment while fast on a steep slope, and drops it where it slows down. Tens of thousands of them, step by ' +
     'step, carve channels along the paths they share. Debug colours the change: amber = carved away, cyan = ' +
-    'deposited, white dots = the latest flows. Press reset to start again from the original seafloor.',
+    'deposited, white dots = the latest flows. Press reset to start again from the original seafloor. The carved terrain is handed to step 3, which floods it.',
   Scene: ErosionScene,
   camera: [0, 20, 30],
   night: 7.38, // preset: first quarter: a neutral night

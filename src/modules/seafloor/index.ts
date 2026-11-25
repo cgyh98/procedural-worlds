@@ -16,7 +16,7 @@ export const seafloorModule: WorldModule = {
     'Noise fills it with natural shapes; fBm stacks several octaves, each finer (× lacunarity) and weaker ' +
     '(× persistence), so there are big basins and small bumps. Ridged noise (1 − |n|) makes mid-ocean ridges, ' +
     'Worley noise makes pits like vent fields. Switch the view to see the same data as a 2D map. ' +
-    'Debug shows the raw noise values in grayscale.',
+    'Debug shows the raw noise values in grayscale. This is step 1 of the bay: step 2 erodes this terrain, step 3 floods it.',
   Scene: SeafloorScene,
   // Not in the World directly: it joins through Distributions, which draws it with the kelp.
   camera: [0, 20, 30], // high up, looking down over the whole map
