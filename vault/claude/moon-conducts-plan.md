@@ -55,7 +55,7 @@ Problems in the first draft and the fixes:
 | Day | Step | Minimum | Variant |
 |---|---|---|---|
 | 11-16 ✅ | Clock (`t` in nights), timeline, score with the phase curve, single writer of `moonPhase`, manual override ([[moon-clock]]) | clock + phase | phase: linear / cosine |
-| 11-17 | Sea surface + tide curve, kelp band follows, Biomes flood fill on tide steps | surface moving | tide: 1 sinusoid / M2+S2 |
+| 11-17 ✅ (built 11-25) | Sea surface + tide curve, kelp leans with the tidal flow, Biomes flood fill on tide steps ([[tides]]) | surface moving | tide: 1 sinusoid / M2+S2 |
 | 11-18 | Vertical migration (hour + moonlight → target depth) | depth shifts | threshold / light-driven |
 | 11-19 | Sky lab: clouds on a wind field; cover dims light + caustics | static cloud map | static / advected |
 | 11-20 | Fireworms: scheduled ~3 nights after full moon, 1 h after dusk | timed swarm | — |

@@ -12,9 +12,12 @@
 - [[2026-11-10]]: final plan, story, moon child
 - [[2026-11-11]]: solid seafloor, hiding the map edge
 - [[2026-11-15]]: back to the atlas: game removed, jellyfish with a painted style
+- [[2026-11-16]]: plan review, the moon clock (timeline + score)
+- [[2026-11-25]]: tides: M2 + S2, sea surface, kelp lean, live flood fill
 
 ## Concepts
 - [[moon-clock]]: one clock in nights drives the moon phase; timeline + score (the moon conducts, step 1)
+- [[tides]]: M2 + S2 waves beat into spring / neap tides; sea surface, Snell's window, tidal flow, live flood fill (step 2)
 - [[spherical-mapping-planet]]: four sphere constructions, lon/lat mapping, map ↔ planet animation, moon phase (Ocean planet tab, module 6: the atlas cover)
 - [[noise-pipeline]]: noise → fBm → shaping → blending → erosion → mesh (notes from the CLASS_03 prototype; the code was removed and lives in the PWB_CLASS_03 folder and the first commit)
 

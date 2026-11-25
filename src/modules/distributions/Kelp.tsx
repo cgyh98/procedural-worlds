@@ -4,6 +4,7 @@ import { Color, LineSegments, type BufferAttribute } from 'three'
 import { decayFactor, disturbance } from '../../systems/excitation'
 import { night } from '../../systems/night'
 import { player } from '../../systems/player'
+import { clock as worldClock } from '../../clock/clock'
 
 // One kelp strand: where it's rooted and how it moves.
 export type Strand = {
@@ -26,15 +27,19 @@ type KelpProps = {
   sway: number // how far the tips move
   glow: number // resting brightness
   recovery: number // how fast excitation fades (per second)
+  lean?: number // how far the tidal current bends the strands (× length)
 }
 
 // Kelp as thin glowing filaments, all in ONE LineSegments object (one draw call for
 // every strand). Each frame, on the CPU:
 //   - each strand bends: a sine wave whose amplitude grows towards the tip (f²),
 //     so roots stay put and tips wave,
+//   - the tidal current bends every strand the same way: flood tide pushes the
+//     tips one way along the tidal axis (x), ebb tide the other, slack water
+//     lets them stand up (clock.tideFlow, from src/clock/tides.ts),
 //   - each strand follows the shared excitation rule: it brightens when the player
 //     swims close and fades back, the same rule as the plankton.
-export function Kelp({ strands, sway, glow, recovery }: KelpProps) {
+export function Kelp({ strands, sway, glow, recovery, lean = 0 }: KelpProps) {
   const linesRef = useRef<LineSegments>(null)
   const excitation = useRef(new Float32Array(0))
 
@@ -58,6 +63,8 @@ export function Kelp({ strands, sway, glow, recovery }: KelpProps) {
     if (excitation.current.length !== strands.length) excitation.current = new Float32Array(strands.length)
     const exc = excitation.current
     const keep = decayFactor(recovery, dt)
+    // The tidal current: + flood (rising), − ebb (falling), 0 at slack water
+    const current = worldClock.tideFlow * lean
 
     let v = 0 // running vertex index
     for (let s = 0; s < strands.length; s++) {
@@ -77,7 +84,7 @@ export function Kelp({ strands, sway, glow, recovery }: KelpProps) {
           const f = (k + end) / SEGMENTS
           const bend = sway * f * f // roots fixed, tips free
           const i = v * 3
-          pos[i] = st.x + Math.sin(t * 1.3 + st.phase + f * 2.5) * bend
+          pos[i] = st.x + Math.sin(t * 1.3 + st.phase + f * 2.5) * bend + current * st.length * f * f
           pos[i + 1] = st.baseY + f * st.length
           pos[i + 2] = st.z + Math.cos(t * 1.1 + st.phase * 1.3 + f * 2.0) * bend * 0.6
           // Colour: dark root → glowing tip, scaled by brightness

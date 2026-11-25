@@ -4,6 +4,7 @@ import { useControls } from 'leva'
 import { Vector3 } from 'three'
 import { player, type DisturbanceShape } from '../../systems/player'
 import { seafloor } from '../../systems/seafloor'
+import { sea } from '../../systems/sea'
 import { useKeys } from './useKeys'
 
 const TURN_SPEED = 2.2 // radians per second
@@ -12,6 +13,8 @@ const CAMERA_HEIGHT = 1.8 // above the player: look down at your trail, not alon
 const CAMERA_FOLLOW = 4 // how quickly the camera catches up (higher = stiffer)
 const BODY_CLEARANCE = 0.9 // the player's centre stays this far above the ground (about half the hero's height)
 const CAMERA_CLEARANCE = 0.6 // the camera never dips closer than this to the ground
+const SURFACE_CLEARANCE = 0.8 // the player's centre stays this far below the sea surface
+const CAMERA_SURFACE_CLEARANCE = 0.25 // the camera stays under the water too
 
 // Scratch vectors, reused every frame so the loop never allocates.
 // Module-level is fine: there is only ever one player.
@@ -126,6 +129,13 @@ export function Player() {
         if (player.velocity.y < 0) player.velocity.y = 0
       }
     }
+    // ── The sea surface (moves with the tide): the same clamp from above ──
+    // sea.surfaceY is Infinity when there is no surface, so this never triggers then.
+    const maxY = sea.surfaceY - SURFACE_CLEARANCE
+    if (player.position.y > maxY) {
+      player.position.y = maxY
+      if (player.velocity.y > 0) player.velocity.y = 0
+    }
     player.speed = player.velocity.length()
 
     // ── Follow camera ──
@@ -140,6 +150,7 @@ export function Player() {
       const camMin = ground.worldY(camera.position.x, camera.position.z) + CAMERA_CLEARANCE
       if (camera.position.y < camMin) camera.position.y = camMin
     }
+    camera.position.y = Math.min(camera.position.y, sea.surfaceY - CAMERA_SURFACE_CLEARANCE)
     camera.lookAt(player.position)
   })
 

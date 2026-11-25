@@ -8,7 +8,8 @@
 // From t we derive everything time-related:
 //   phase     how much of the moon is lit (0 new … 1 full), from the synodic month
 //   hour      the time of night (dusk at 18:00 → dawn at 06:00)
-// Later instruments (tides, migration, clouds, displays) read t too.
+//   tide      the water level and its flow (tides.ts)
+// Later instruments (migration, clouds, displays) read t too.
 //
 // Per-frame value → a plain object, like systems/player.ts, never React state.
 // The ClockDriver advances it; the Timeline shows it; the settings (playing, speed,
@@ -23,6 +24,8 @@ export type PhaseModel = 'cosine' | 'linear'
 export const clock = {
   t: SYNODIC * 0.25, // start at first quarter (phase 0.5, the project's old default)
   phase: 0.5, // lit fraction of the moon, updated by the ClockDriver each frame
+  tide: 0, // tide height, −1 (spring low) … 1 (spring high), see tides.ts
+  tideFlow: 0, // + rising (flood tide), − falling (ebb tide), ≈ −1 … 1
 }
 
 /** Fraction of the lunar month, 0 … 1 (0 = new moon, 0.5 = full moon). */

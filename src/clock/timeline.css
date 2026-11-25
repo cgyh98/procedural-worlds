@@ -6,7 +6,7 @@
   bottom: 12px;
   transform: translateX(-50%);
   z-index: 10;
-  width: min(760px, calc(100% - 24px));
+  width: min(740px, calc(100% - 24px));
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -23,6 +23,14 @@
   backdrop-filter: blur(6px);
   color: var(--ui-text);
   font-size: 12px;
+  flex-wrap: wrap; /* the model dropdowns drop to a second row when space runs out */
+  row-gap: 6px;
+}
+/* The algorithm variants (phase / tide model) and the mode, grouped on the right */
+.tl-models {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
 }
 .timeline.manual .tl-scrub,
 .timeline.manual .tl-readout {

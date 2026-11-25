@@ -7,6 +7,7 @@ import { deepColor, surfaceColor } from './moonLight'
 import { GodRays } from './GodRays'
 import { Bubbles } from './Bubbles'
 import { RevealLight } from './RevealLight'
+import { SeaSurface } from './SeaSurface'
 import { useClock } from '../../clock/useClock'
 import { night } from '../../systems/night'
 
@@ -134,6 +135,7 @@ export function Atmosphere() {
       <mesh ref={domeRef} material={material} renderOrder={-1} frustumCulled={false}>
         <sphereGeometry args={[90, 32, 16]} />
       </mesh>
+      <SeaSurface />
       <RevealLight strength={controls.reveal} />
       <GodRays strength={controls.rays} />
       <Bubbles amount={controls.bubbles} />

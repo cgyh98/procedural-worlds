@@ -9,6 +9,7 @@ import { createGlowTexture } from '../../lib/glowTexture'
 import { classify, HABITATS, ZONES, type Classifier } from './classify'
 import { floodFromEdges, labelComponents, type Connectivity } from './floodFill'
 import { hash3 } from '../voxels/voxelMesh'
+import { clock as worldClock } from '../../clock/clock'
 
 const BAY = new Color('#7ff0c0') // enclosed water: where the bioluminescent bays glow
 const UNFLOODED = new Color('#05070d') // during the flood animation: water not reached yet
@@ -29,10 +30,20 @@ export function BiomesScene({ debug }: ModuleSceneProps) {
 
   const [floodRequest, setFloodRequest] = useState(0)
   const tide = useControls('Tide & flood fill', {
+    follow: {
+      label: 'follow clock',
+      value: true,
+      hint: 'On: the tide comes from the clock (timeline), so the water rises and falls once a night (twice a real day: the clock skips daytime) and swings furthest at new and full moon. The flood fill re-runs every time the water moves a step, and bays open and close on their own. Off: the level is just the slider.',
+    },
     level: {
-      label: 'tide level',
+      label: 'mean level',
       value: -0.2, min: -1, max: 1, step: 0.01,
-      hint: 'The water surface (−1 = deepest point, 1 = highest ridge). Ground above it becomes islands. The moon drives the tide: lower it and bays close off from the ocean.',
+      hint: 'The water surface (−1 = deepest point, 1 = highest ridge). Ground above it becomes islands. With "follow clock" on, this is the middle the tide swings around. Lower water: bays close off from the ocean.',
+    },
+    range: {
+      label: 'tidal range',
+      value: 0.12, min: 0, max: 0.5, step: 0.01,
+      hint: 'How far the clock\'s tide moves the water above and below the mean level at a spring tide (in the same −1 … 1 height units). Neap tides move it about a third of that.',
     },
     connectivity: {
       value: 4 as Connectivity,
@@ -47,6 +58,17 @@ export function BiomesScene({ debug }: ModuleSceneProps) {
     },
   })
 
+  // The water level actually used. Following the clock, it's mean + range × tide,
+  // ROUNDED to steps of 0.01: the flood fill is too heavy to re-run every frame,
+  // so it re-runs only when the water has moved a whole step (a few times a second).
+  const [clockLevel, setClockLevel] = useState(tide.level)
+  useFrame(() => {
+    if (!tide.follow) return
+    const stepped = Math.round((tide.level + tide.range * worldClock.tide) * 100) / 100
+    if (stepped !== clockLevel) setClockLevel(stepped)
+  })
+  const level = tide.follow ? clockLevel : tide.level
+
   // 1. Biome per cell
   const biomes = useMemo(() => classify(bio.classifier, heights, n, size, sampler, 3), [bio.classifier, heights, n, size, sampler])
   const palette = bio.classifier === 'zones' ? ZONES : HABITATS
@@ -54,13 +76,13 @@ export function BiomesScene({ debug }: ModuleSceneProps) {
   // 2. Water = below the tide. Flood from the map edges through water = open ocean.
   //    Water the flood never reaches is enclosed: a bay.
   const flood = useMemo(
-    () => floodFromEdges(n, (k) => heights[k] < tide.level, tide.connectivity),
-    [n, heights, tide.level, tide.connectivity],
+    () => floodFromEdges(n, (k) => heights[k] < level, tide.connectivity),
+    [n, heights, level, tide.connectivity],
   )
 
   // 3. Counting things with connected-component labeling (flood fill from every cell)
   const counts = useMemo(() => {
-    const kind = (k: number) => (heights[k] >= tide.level ? 0 : flood.order[k] < 0 ? 1 : 2) // land / bay / ocean
+    const kind = (k: number) => (heights[k] >= level ? 0 : flood.order[k] < 0 ? 1 : 2) // land / bay / ocean
     const geo = labelComponents(n, kind, tide.connectivity)
     const kindOf = new Map<number, number>()
     for (let k = 0; k < n * n; k++) kindOf.set(geo.labels[k], kind(k))
@@ -79,7 +101,7 @@ export function BiomesScene({ debug }: ModuleSceneProps) {
         perBiome[biomes[k]]++
       }
     return { islands, bays, regions, perBiome }
-  }, [n, heights, tide.level, tide.connectivity, flood, biomes, palette.length])
+  }, [n, heights, level, tide.connectivity, flood, biomes, palette.length])
 
   const [, setStats] = useControls('Biome stats', () => ({
     water: { value: '—', editable: false, hint: 'Islands and enclosed bays at the current tide (counted by flood-fill labeling).' },
@@ -125,7 +147,7 @@ export function BiomesScene({ debug }: ModuleSceneProps) {
         c.setHSL((label * 0.618034) % 1, 0.75, 0.55)
       } else {
         c.copy(palette[biomes[k]].color)
-        if (heights[k] < tide.level && flood.order[k] < 0) c.copy(BAY) // enclosed water: a bay
+        if (heights[k] < level && flood.order[k] < 0) c.copy(BAY) // enclosed water: a bay
         if (shown !== null && flood.order[k] >= 0) {
           if (flood.order[k] >= shown) c.copy(UNFLOODED)
           else if (flood.order[k] >= shown - frontierWidth) c.copy(FRONTIER)
@@ -136,23 +158,23 @@ export function BiomesScene({ debug }: ModuleSceneProps) {
       out[k * 3 + 2] = c.b
     }
     return out
-  }, [n, debug, counts, palette, biomes, flood, shown, heights, tide.level])
+  }, [n, debug, counts, palette, biomes, flood, shown, heights, level])
 
   // 6. Bioluminescent bays: sparkles over the enclosed water
   const sparkles = useMemo(() => {
     const pts: number[] = []
     const cell = size / (n - 1)
-    const y = FLOOR_Y + tide.level * depth + 0.05
+    const y = FLOOR_Y + level * depth + 0.05
     for (let j = 0; j < n; j++)
       for (let i = 0; i < n; i++) {
         const k = j * n + i
-        if (heights[k] < tide.level && flood.order[k] < 0 && hash3(i, j, 5) < 0.35)
+        if (heights[k] < level && flood.order[k] < 0 && hash3(i, j, 5) < 0.35)
           pts.push(-size / 2 + i * cell, y, -size / 2 + j * cell)
       }
     const geo = new BufferGeometry()
     geo.setAttribute('position', new Float32BufferAttribute(pts, 3))
     return geo
-  }, [n, size, depth, heights, tide.level, flood])
+  }, [n, size, depth, heights, level, flood])
   useEffect(() => () => sparkles.dispose(), [sparkles])
 
   const texture = useMemo(() => createGlowTexture(), [])
@@ -161,7 +183,7 @@ export function BiomesScene({ debug }: ModuleSceneProps) {
     if (sparkleMat.current) sparkleMat.current.opacity = 0.65 + 0.35 * Math.sin(clock.elapsedTime * 2.2) // a gentle pulse
   })
 
-  const waterY = FLOOR_Y + tide.level * depth
+  const waterY = FLOOR_Y + level * depth
 
   return (
     <>

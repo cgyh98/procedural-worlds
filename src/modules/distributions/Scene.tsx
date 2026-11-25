@@ -57,6 +57,11 @@ export function DistributionsScene({ debug, embedded = false }: ModuleSceneProps
       value: 0.6, min: 0.1, max: 4, step: 0.05,
       hint: 'How fast excited kelp fades back after you pass (per second).',
     },
+    lean: {
+      label: 'tidal lean',
+      value: 0.5, min: 0, max: 1.5, step: 0.05,
+      hint: 'How far the tidal current bends the kelp. The current is the tide\'s speed (the slope of the tide curve): strongest halfway between high and low water, zero at slack water. Flood tide leans the kelp one way, ebb tide the other.',
+    },
   })
 
   // 1. Sample candidate positions over the whole map (depends only on method/spacing/seed)
@@ -105,13 +110,13 @@ export function DistributionsScene({ debug, embedded = false }: ModuleSceneProps
       {/* The terrain draws normally here: this tab's debug view is about the points. */}
       <SeafloorView seafloor={seafloor} debug={false} />
       {embedded ? (
-        !is2D && <Kelp strands={strands} sway={kelp.sway} glow={kelp.glow} recovery={kelp.recovery} />
+        !is2D && <Kelp strands={strands} sway={kelp.sway} glow={kelp.glow} recovery={kelp.recovery} lean={kelp.lean} />
       ) : is2D ? (
         // 2D map: the distribution itself, as markers on the map
         <SamplePoints accepted={flatAccepted} rejected={flatRejected} spacing={dist.spacing} showRings={debug} />
       ) : (
         <>
-          <Kelp strands={strands} sway={kelp.sway} glow={kelp.glow} recovery={kelp.recovery} />
+          <Kelp strands={strands} sway={kelp.sway} glow={kelp.glow} recovery={kelp.recovery} lean={kelp.lean} />
           {debug && <SamplePoints accepted={accepted} rejected={rejected} spacing={dist.spacing} showRings />}
         </>
       )}
