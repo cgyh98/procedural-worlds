@@ -4,8 +4,13 @@ import { DisturbanceScene } from './Scene'
 // The core design mechanic (not a syllabus module): the player and excitation.
 export const disturbanceModule: WorldModule = {
   id: 'disturbance',
-  title: 'Disturbance',
+  title: 'The jellyfish',
   syllabus: [],
+  concept: 'Nothing glows until you stir it: one excitation rule for every living light.',
+  legend: [{ swatch: '#80c8ff', label: 'you, the jellyfish' }, { swatch: '#bff3ff', label: 'stirred plankton' }, { swatch: '#03061c', label: 'calm water stays dark' }],
+  debugLegend: [{ swatch: '#ffb347', label: 'the wake: the water you stir' }],
+  real: "Dinoflagellates flash when the water around them is stirred: a paddle, a boat, a swimmer.",
+  techniques: "One excitation rule · Gaussian wake · follow-the-leader tentacles",
   about:
     'You are the disturbance: you swim as a procedural jellyfish (Player body: glow or painted-illustration ' +
     'style; the moon child is an alternative body). Every plankton has one value, excitation: each frame it ' +
@@ -18,4 +23,5 @@ export const disturbanceModule: WorldModule = {
   Scene: DisturbanceScene,
   inWorld: true,
   controlsCamera: true,
+  night: 0.25, // preset: new moon: the darkest night, your glow is what you see
 }

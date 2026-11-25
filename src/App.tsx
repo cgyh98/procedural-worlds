@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useCallback, useEffect, useRef } from 'react'
 import { Canvas, useThree } from '@react-three/fiber'
 import { OrbitControls } from '@react-three/drei'
 import { EffectComposer, Bloom, Noise } from '@react-three/postprocessing'
@@ -10,6 +10,10 @@ import { TabBar } from './ui/TabBar'
 import { ConceptCard } from './ui/ConceptCard'
 import { ClockDriver } from './clock/ClockDriver'
 import { Timeline } from './clock/Timeline'
+import { useUi } from './ui/useUi'
+import { useClock } from './clock/useClock'
+import { clock } from './clock/clock'
+import { usePresenterKeys } from './ui/usePresenterKeys'
 import './ui/ui.css'
 
 // The ocean's base colour: almost black, with a hint of blue.
@@ -23,18 +27,41 @@ const DEFAULT_CAMERA: [number, number, number] = [11, 7, 15]
 // camera controls, debug toggle) and swaps in the active module's scene.
 function App() {
   const activeModule = findModule(useWorld((s) => s.activeModuleId))
-  const { Scene } = activeModule
+  const { Scene, Overlay } = activeModule
 
   // Shared controls, shown above each module's own sliders.
   // `hint` shows up as a tooltip, one of the class requirements for every control.
-  const { debug, fog } = useControls('Scene', {
-    debug: { value: true, hint: 'Show the debug layer: the structure behind what you see (grids, values, arrows…)' },
+  // (Function form, so we also get `setScene`: the V key toggles debug through it.)
+  const [{ debug, fog }, setScene] = useControls('Scene', () => ({
+    debug: { value: true, hint: 'Show the debug layer: the structure behind what you see (grids, values, arrows…). Key: V' },
     fog: {
       label: 'fog density',
       value: 0.025, min: 0, max: 0.1, step: 0.001,
       hint: 'Exponential fog (fogExp2): how quickly things fade into the dark with distance, like light in deep water. Visibility ≈ e^(−(density × distance)²).',
     },
-  })
+  }))
+
+  // Presenter keys: PageDown/PageUp step through the plates, V debug, H record mode
+  const debugRef = useRef(debug)
+  useEffect(() => {
+    debugRef.current = debug
+  }, [debug])
+  const toggleDebug = useCallback(() => setScene({ debug: !debugRef.current }), [setScene])
+  usePresenterKeys(toggleDebug)
+  const recording = useUi((s) => s.recording)
+  const take = useUi((s) => s.take)
+
+  // Presets: in record mode (and on R) the plate starts at its own night, so every
+  // take has the same moon and tide. Browsing normally keeps one continuous night.
+  const presetNight = activeModule.night
+  useEffect(() => {
+    if (recording) applyPreset(presetNight) // record mode: every plate opens on its preset
+  }, [activeModule.id, presetNight, recording])
+  useEffect(() => {
+    if (take > 0) applyPreset(presetNight) // R: restart this plate
+    // only on R, not when the plate changes
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [take])
 
   // Bloom is how all glow in the project is made: bright pixels get blurred and added
   // back on top of the image, so they bleed light into their surroundings.
@@ -52,7 +79,7 @@ function App() {
   })
 
   return (
-    <div className="app">
+    <div className={recording ? 'app recording' : 'app'}>
       <TabBar activeId={activeModule.id} />
 
       {/* <Canvas> creates the three.js renderer, scene and camera for us,
@@ -63,17 +90,17 @@ function App() {
         <fogExp2 attach="fog" args={[DEEP_OCEAN, 0.025]} density={fog} />
 
         {/* Put the camera at the tab's starting point whenever the tab changes. */}
-        <CameraStart key={`camera-${activeModule.id}`} position={activeModule.camera ?? DEFAULT_CAMERA} />
+        <CameraStart key={`camera-${activeModule.id}-${take}`} position={activeModule.camera ?? DEFAULT_CAMERA} />
 
         {/* The active tab. `key` makes React fully unmount the old scene and mount the new one
             when the tab changes, so each module starts clean and its sliders leave the panel. */}
-        <Scene key={`scene-${activeModule.id}`} debug={debug} />
+        <Scene key={`scene-${activeModule.id}-${take}`} debug={debug} />
         {/* The clock: advances time in nights and writes the global moon phase (the moon conducts). */}
         <ClockDriver />
 
         {/* Drag to orbit, scroll to zoom, unless the tab drives the camera itself (the player). */}
         {/* Keyed by tab so its orbit target resets to the origin on every switch. */}
-        {!activeModule.controlsCamera && <OrbitControls key={`orbit-${activeModule.id}`} makeDefault />}
+        {!activeModule.controlsCamera && <OrbitControls key={`orbit-${activeModule.id}-${take}`} makeDefault />}
 
         {/* Post-processing: runs after the scene is drawn, on the finished image. */}
         <EffectComposer>
@@ -87,10 +114,18 @@ function App() {
         <Leva fill />
       </div>
 
-      <ConceptCard key={activeModule.id} module={activeModule} />
+      {Overlay && <Overlay />}
+      <ConceptCard key={activeModule.id} module={activeModule} debug={debug} />
       <Timeline debug={debug} />
     </div>
   )
+}
+
+// Jump the clock to a plate's preset night (unless the clock is in manual mode,
+// where the phase belongs to the sliders).
+function applyPreset(night: number | undefined) {
+  if (night === undefined || useClock.getState().mode !== 'clock') return
+  clock.t = night
 }
 
 // Moves the camera to a starting position and points it at the origin, once, on mount.

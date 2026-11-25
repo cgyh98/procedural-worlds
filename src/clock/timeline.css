@@ -1,12 +1,12 @@
 /* ---- Timeline (the clock) ---- */
-/* Bottom centre, between the concept card (left) and the slider panel (right). */
+/* Bottom, between the concept card (left) and the slider panel (right). */
 .timeline-wrap {
   position: absolute;
-  left: 50%;
-  bottom: 12px;
-  transform: translateX(-50%);
+  /* Its lane: between the concept card (left) and the slider panel (right), see ui.css */
+  left: calc(var(--card-w) + 2 * var(--gap));
+  right: calc(var(--panel-w) + 2 * var(--gap));
+  bottom: var(--gap);
   z-index: 10;
-  width: min(740px, calc(100% - 24px));
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -84,7 +84,28 @@
   backdrop-filter: blur(6px);
 }
 
-@media (max-width: 900px) {
+@media (max-width: 1100px) {
+  .timeline-wrap {
+    left: var(--gap);
+    right: var(--gap);
+  }
+}
+
+/* Record mode: only the readout stays (night · hour · moon · tide) */
+.app.recording .tl-button,
+.app.recording .tl-select,
+.app.recording .tl-scrub,
+.app.recording .tl-models {
+  display: none;
+}
+.app.recording .timeline {
+  justify-content: center;
+}
+.app.recording .timeline-wrap:not(:has(.score)) {
+  align-items: center; /* no score: the bar shrinks around its readout */
+}
+
+@media (max-width: 600px) {
   .tl-readout span:last-child {
     display: none; /* keep the moon icon, drop the text on small screens */
   }

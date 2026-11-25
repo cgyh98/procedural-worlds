@@ -13,7 +13,7 @@
 - [[2026-11-11]]: solid seafloor, hiding the map edge
 - [[2026-11-15]]: back to the atlas: game removed, jellyfish with a painted style
 - [[2026-11-16]]: plan review, the moon clock (timeline + score)
-- [[2026-11-25]]: tides: M2 + S2, sea surface, kelp lean, live flood fill
+- [[2026-11-25]]: tides; atlas chapters, record mode and presets for the video
 
 ## Concepts
 - [[moon-clock]]: one clock in nights drives the moon phase; timeline + score (the moon conducts, step 1)
@@ -42,11 +42,15 @@
 - [[atlas-over-game]] (accepted): drop the play mode, stay an atlas; jellyfish player with a painted-style option
 - [[infinite-seafloor]] (accepted, temporary): hide the edge now (island mask + fog), chunk streaming (module 24) after the presentation
 - [[firebase-hosting-setup]] (accepted): personal Firebase project, live at https://bioluminescent-ocean.web.app
+- [[remove-scene-shell]] (accepted): Scene shell tab removed; modules 1–3 are the atlas itself
+- [[atlas-chapters]] (accepted, chapters superseded): two-level tab bar, presenter keys, record mode, presets
+- [[atlas-story-chapters]] (accepted): one phenomenon from the moon down; chapters as questions, labs as numbered steps, museum labels, syllabus index
 
 ## Open questions
 See "Open questions" in `CLAUDE.md`.
 
 ## Claude write-ups
+- [[atlas-structure-brainstorm]]: one phenomenon from the moon to the seafloor; descent spine, chapters as questions, merges, format
 - [[moon-conducts-plan]]: plan for the final: one clock, the moon drives tides, migration, clouds, fireworms
 - [[final-atlas-routes]]: brainstorm of routes for the final as an atlas (layers, planet, bestiary, moon cycle, saved worlds)
 - [[play-mode]] (removed 2026-11-15): ▶ Play, one night: planet title → dive → wake sleeping reefs → moonrise → closing card
