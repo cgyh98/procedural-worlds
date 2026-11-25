@@ -10,6 +10,7 @@ import { RevealLight } from './RevealLight'
 import { SeaSurface } from './SeaSurface'
 import { useClock } from '../../clock/useClock'
 import { night } from '../../systems/night'
+import { caves } from '../../systems/caves'
 
 // ─────────────────────────────────────────────────────────────────────────────
 // The painted ocean around the dive: a gradient sky-dome under water, fog that takes
@@ -111,7 +112,9 @@ export function Atmosphere() {
     const moon = useWorld.getState().moonPhase
     // Resting light: (1 − darkness) at new moon, 1 at full moon. moon² instead of moon:
     // a thin moon barely lights the sea; the light really arrives near full moon.
-    const light = 1 - controls.darkness * (1 - moon * moon)
+    // Inside the cave (rock above you) the moonlight can't reach: the resting light fades
+    // almost to nothing, so the only light is what you and the cave life make.
+    const light = (1 - controls.darkness * (1 - moon * moon)) * (1 - 0.85 * caves.covered)
     night.light = light
     surfaceColor(moon, tmpSurface)
     deepColor(moon, tmpDeep)

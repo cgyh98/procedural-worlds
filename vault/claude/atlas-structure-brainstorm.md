@@ -85,9 +85,9 @@ Related: [[atlas-chapters]], [[final-route-moon-conducts]], [[moon-conducts-plan
 Feature freeze at the end of Sunday, then two days for the look.
 | Day | Focus | Work |
 |---|---|---|
-| Thu 11-26 | structure | New chapters, museum labels, step bar for merged plates |
-| Fri 11-27 | the bay | Staged plate (terrain → erosion → flood fill → glow), currents through the mouth |
-| Sat 11-28 | caves | Voxel outcrop with tunnels in the dive, collision, flashlight fish with their schedule |
+| Thu 11-26 ✅ (done 11-25) | structure | New chapters, museum labels, step bar for merged plates |
+| Fri 11-27 ✅ (done 11-25) | the bay | Staged plate (terrain → erosion → flood fill → glow), currents through the mouth |
+| Sat 11-28 ✅ (done 11-25) | caves | Voxel outcrop with tunnels in the dive, collision, flashlight fish with their schedule ([[caves-and-flashlight-fish]]) |
 | Sun 11-29 | the water | Plankton migration, new vs. full moon split, tidal bulges; fireworms if ahead. **Feature freeze.** |
 | Mon 11-30 | art pass 1 | Typography (a serif display face for titles, field-guide feel), chapter title cards (numeral, question, one fact), a colour script per chapter (moon silver → bay turquoise → water cobalt → floor navy → your cyan), museum-placard labels |
 | Tue 12-01 | art pass 2 + test | Transitions between plates (fade through black / the camera diving), one consistent painted look (toon shading and ink lines where they fit), then a 1080p test recording and fixes |

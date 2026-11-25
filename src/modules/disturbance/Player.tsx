@@ -5,6 +5,7 @@ import { Vector3 } from 'three'
 import { player, type DisturbanceShape } from '../../systems/player'
 import { seafloor } from '../../systems/seafloor'
 import { sea } from '../../systems/sea'
+import { clampCameraToCave, resolveCaveCollision } from '../../systems/caves'
 import { useKeys } from './useKeys'
 
 const TURN_SPEED = 2.2 // radians per second
@@ -136,6 +137,8 @@ export function Player() {
       player.position.y = maxY
       if (player.velocity.y > 0) player.velocity.y = 0
     }
+    // ── The cave walls (a voxel density field): pushed out along the gradient ──
+    resolveCaveCollision(player.position, player.velocity)
     player.speed = player.velocity.length()
 
     // ── Follow camera ──
@@ -151,6 +154,8 @@ export function Player() {
       if (camera.position.y < camMin) camera.position.y = camMin
     }
     camera.position.y = Math.min(camera.position.y, sea.surfaceY - CAMERA_SURFACE_CLEARANCE)
+    // Inside the cave the camera comes in closer instead of sitting in the rock
+    clampCameraToCave(player.position, camera.position)
     camera.lookAt(player.position)
   })
 

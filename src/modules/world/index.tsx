@@ -22,6 +22,8 @@ export function createWorldModule(getModules: () => WorldModule[]): WorldModule 
       { swatch: '#bff3ff', label: 'the glow you stir' },
       { swatch: '#66ffcc', label: 'reef colonies and their routes' },
       { swatch: '#4fa8ff', label: 'the sea surface moves with the tide' },
+      { swatch: '#cdf6ff', label: 'flashlight fish (out on dark nights)' },
+      { swatch: '#5af0a8', label: 'cave life (swim into the cave)' },
     ],
     real: "In Mosquito Bay a paddle stroke leaves a trail of light that fades within seconds.",
     techniques: 'Every plate in one scene, driven by one clock',
