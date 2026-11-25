@@ -8,6 +8,8 @@ import { findModule } from './modules/registry'
 import { useWorld } from './store/useWorld'
 import { TabBar } from './ui/TabBar'
 import { ConceptCard } from './ui/ConceptCard'
+import { ClockDriver } from './clock/ClockDriver'
+import { Timeline } from './clock/Timeline'
 import './ui/ui.css'
 
 // The ocean's base colour: almost black, with a hint of blue.
@@ -66,6 +68,8 @@ function App() {
         {/* The active tab. `key` makes React fully unmount the old scene and mount the new one
             when the tab changes, so each module starts clean and its sliders leave the panel. */}
         <Scene key={`scene-${activeModule.id}`} debug={debug} />
+        {/* The clock: advances time in nights and writes the global moon phase (the moon conducts). */}
+        <ClockDriver />
 
         {/* Drag to orbit, scroll to zoom, unless the tab drives the camera itself (the player). */}
         {/* Keyed by tab so its orbit target resets to the origin on every switch. */}
@@ -84,6 +88,7 @@ function App() {
       </div>
 
       <ConceptCard key={activeModule.id} module={activeModule} />
+      <Timeline debug={debug} />
     </div>
   )
 }

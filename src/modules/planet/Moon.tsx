@@ -4,6 +4,8 @@ import { Color, Group, IcosahedronGeometry, Vector3 } from 'three'
 import { createPerlin3D } from '../../lib/noise'
 import { useWorld } from '../../store/useWorld'
 import { SUN_DIR } from './sun'
+import { useClock } from '../../clock/useClock'
+import { clock, isWaxing, orbitAngleFromT } from '../../clock/clock'
 
 const ORBIT = 13
 const moonDir = new Vector3()
@@ -14,8 +16,10 @@ const moonDir = new Vector3()
 //   new moon  = between the planet and the sun (same direction)
 //   lit fraction = (1 − cos θ) / 2, θ = angle between "towards the sun" and
 //   "towards the moon"; cos θ is just their dot product.
-// This writes the global `moonPhase` (0 = new, 1 = full) that later systems read
-// (glow visibility, tides, migration depth…).
+// In MANUAL mode (timeline) this orbit writes the global `moonPhase` (0 = new,
+// 1 = full) that other systems read. In CLOCK mode the clock owns the phase: the
+// moon's orbit angle is read from the clock instead, so the moon you see on the
+// planet always matches the night the clock is on.
 export function Moon({ speed, visible, onPhase }: { speed: number; visible: boolean; onPhase: (phase: number, waxing: boolean) => void }) {
   const groupRef = useRef<Group>(null)
   const angle = useRef(Math.PI * 0.8)
@@ -37,21 +41,28 @@ export function Moon({ speed, visible, onPhase }: { speed: number; visible: bool
     return geo
   }, [])
 
-  useFrame(({ clock }, delta) => {
+  useFrame(({ clock: frameClock }, delta) => {
+    const elapsed = frameClock.elapsedTime
     const g = groupRef.current
     if (!g) return
-    angle.current += Math.min(delta, 0.05) * speed
+    const clockMode = useClock.getState().mode === 'clock'
+    if (clockMode) {
+      // New moon = the moon towards the sun: angle 0 at the sun's direction in the orbit plane
+      angle.current = Math.atan2(SUN_DIR.z, SUN_DIR.x) + orbitAngleFromT(clock.t)
+    } else {
+      angle.current += Math.min(delta, 0.05) * speed
+    }
     // A slightly tilted circular orbit
     g.position.set(Math.cos(angle.current) * ORBIT, Math.sin(angle.current) * ORBIT * 0.18, Math.sin(angle.current) * ORBIT)
     g.rotation.y = -angle.current // keeps the same face towards the planet (tidal locking)
 
     moonDir.copy(g.position).normalize()
-    const phase = (1 - moonDir.dot(SUN_DIR)) / 2
+    const phase = clockMode ? clock.phase : (1 - moonDir.dot(SUN_DIR)) / 2
     // Waxing = growing towards full: the moon is moving away from the sun's side
-    const waxing = Math.sin(angle.current - Math.atan2(SUN_DIR.z, SUN_DIR.x)) > 0
-    if (clock.elapsedTime - lastReport.current > 0.25) {
-      lastReport.current = clock.elapsedTime
-      useWorld.getState().setMoonPhase(phase)
+    const waxing = clockMode ? isWaxing(clock.t) : Math.sin(angle.current - Math.atan2(SUN_DIR.z, SUN_DIR.x)) > 0
+    if (elapsed - lastReport.current > 0.25) {
+      lastReport.current = elapsed
+      if (!clockMode) useWorld.getState().setMoonPhase(phase) // the ClockDriver writes it otherwise
       onPhase(phase, waxing)
     }
   })

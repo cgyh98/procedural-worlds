@@ -7,6 +7,7 @@ import { deepColor, surfaceColor } from './moonLight'
 import { GodRays } from './GodRays'
 import { Bubbles } from './Bubbles'
 import { RevealLight } from './RevealLight'
+import { useClock } from '../../clock/useClock'
 import { night } from '../../systems/night'
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -29,12 +30,18 @@ export function Atmosphere() {
   // subscription would re-render this component each time.
   const moonPhase = useWorld.getState().moonPhase
   const setMoonPhase = useWorld((s) => s.setMoonPhase)
-  const controls = useControls('Moon & atmosphere', {
+  // In clock mode the timeline's clock owns the phase: the slider only shows it.
+  const clockMode = useClock((s) => s.mode) === 'clock'
+  const [controls, setPanel] = useControls('Moon & atmosphere', () => ({
     moon: {
       label: 'moon phase',
       value: moonPhase, min: 0, max: 1, step: 0.01,
-      hint: '0 = new moon, 1 = full moon. New moon: dark water, the glow you make is what you see. Full moon: the water lights up turquoise, god rays appear, and the bioluminescence gets washed out (as in real bays).',
-      onChange: (v: number) => setMoonPhase(v),
+      disabled: clockMode,
+      hint: '0 = new moon, 1 = full moon. New moon: dark water, the glow you make is what you see. Full moon: the water lights up turquoise, god rays appear, and the bioluminescence gets washed out (as in real bays). Driven by the clock (timeline); switch the timeline to manual to drag it.',
+      // fromPanel: only a drag on the slider sets the phase, not our own display updates
+      onChange: (v: number, _path: string, ctx: { fromPanel: boolean }) => {
+        if (ctx.fromPanel) setMoonPhase(v)
+      },
     },
     darkness: {
       value: 0.85, min: 0, max: 1, step: 0.01,
@@ -47,7 +54,13 @@ export function Atmosphere() {
     },
     rays: { label: 'god rays', value: 1, min: 0, max: 3, step: 0.05, hint: 'Brightness of the light shafts from the surface (they also scale with the moon).' },
     bubbles: { value: 1, min: 0, max: 3, step: 0.05, hint: 'How many bubbles you stir up when you swim (more when faster).' },
-  })
+  }), [clockMode])
+  // Mirror the clock's phase into the (disabled) slider a few times a second
+  useEffect(() => {
+    if (!clockMode) return
+    const id = window.setInterval(() => setPanel({ moon: Math.round(useWorld.getState().moonPhase * 100) / 100 }), 250)
+    return () => window.clearInterval(id)
+  }, [clockMode, setPanel])
 
   const { scene, camera } = useThree()
   const domeRef = useRef<Mesh>(null)

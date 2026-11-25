@@ -14,6 +14,7 @@
 - [[2026-11-15]]: back to the atlas: game removed, jellyfish with a painted style
 
 ## Concepts
+- [[moon-clock]]: one clock in nights drives the moon phase; timeline + score (the moon conducts, step 1)
 - [[spherical-mapping-planet]]: four sphere constructions, lon/lat mapping, map ↔ planet animation, moon phase (Ocean planet tab, module 6: the atlas cover)
 - [[noise-pipeline]]: noise → fBm → shaping → blending → erosion → mesh (notes from the CLASS_03 prototype; the code was removed and lives in the PWB_CLASS_03 folder and the first commit)
 
@@ -34,6 +35,7 @@
 - [[ui-tabs-per-module]] (accepted): one lab tab per module + a combined World tab
 - [[two-scale-ocean-planet]] (accepted): ocean planet as the atlas cover + dive view
 - [[moon-phase-tied-to-progress]] (accepted): slider in the labs, reefs woken in play mode
+- [[final-route-moon-conducts]] (accepted): the final route is "the moon conducts"
 - [[atlas-over-game]] (accepted): drop the play mode, stay an atlas; jellyfish player with a painted-style option
 - [[infinite-seafloor]] (accepted, temporary): hide the edge now (island mask + fog), chunk streaming (module 24) after the presentation
 - [[firebase-hosting-setup]] (accepted): personal Firebase project, live at https://bioluminescent-ocean.web.app
@@ -42,6 +44,8 @@
 See "Open questions" in `CLAUDE.md`.
 
 ## Claude write-ups
+- [[moon-conducts-plan]]: plan for the final: one clock, the moon drives tides, migration, clouds, fireworms
+- [[final-atlas-routes]]: brainstorm of routes for the final as an atlas (layers, planet, bestiary, moon cycle, saved worlds)
 - [[play-mode]] (removed 2026-11-15): ▶ Play, one night: planet title → dive → wake sleeping reefs → moonrise → closing card
 - [[whats-procedural-in-play]]: what is procedural in the game, module by module (for slides)
 - [[hero-art-direction]]: painterly blue art direction for the hero, what's built, and the moon-driven proposal for the world

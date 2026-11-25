@@ -1,0 +1,83 @@
+/* ---- Timeline (the clock) ---- */
+/* Bottom centre, between the concept card (left) and the slider panel (right). */
+.timeline-wrap {
+  position: absolute;
+  left: 50%;
+  bottom: 12px;
+  transform: translateX(-50%);
+  z-index: 10;
+  width: min(760px, calc(100% - 24px));
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.timeline {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  background: var(--ui-bg);
+  border: 1px solid var(--ui-border);
+  border-radius: 10px;
+  backdrop-filter: blur(6px);
+  color: var(--ui-text);
+  font-size: 12px;
+}
+.timeline.manual .tl-scrub,
+.timeline.manual .tl-readout {
+  opacity: 0.45;
+}
+
+.tl-button {
+  width: 30px;
+  height: 24px;
+  border: 1px solid var(--ui-border);
+  border-radius: 6px;
+  background: none;
+  color: var(--ui-glow);
+  font-size: 11px;
+  cursor: pointer;
+}
+.tl-button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.tl-select {
+  height: 24px;
+  border: 1px solid var(--ui-border);
+  border-radius: 6px;
+  background: rgba(6, 14, 28, 0.6);
+  color: var(--ui-text);
+  font-size: 11px;
+}
+
+.tl-scrub {
+  flex: 1;
+  min-width: 80px;
+  accent-color: #ffb347; /* the playhead colour */
+}
+
+.tl-readout {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.score {
+  width: 100%;
+  display: block;
+  background: var(--ui-bg);
+  border: 1px solid var(--ui-border);
+  border-radius: 10px;
+  backdrop-filter: blur(6px);
+}
+
+@media (max-width: 900px) {
+  .tl-readout span:last-child {
+    display: none; /* keep the moon icon, drop the text on small screens */
+  }
+}

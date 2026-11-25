@@ -62,7 +62,7 @@ export function PlanetScene({ debug }: ModuleSceneProps) {
     orbitSpeed: {
       label: 'orbit speed',
       value: 0.25, min: 0, max: 2, step: 0.01,
-      hint: 'How fast the moon orbits. Its phase is computed from the angle between the sun and the moon as seen from the planet.',
+      hint: 'How fast the moon orbits (manual mode only; in clock mode the timeline sets where the moon is). Its phase is computed from the angle between the sun and the moon as seen from the planet.',
     },
   })
 
