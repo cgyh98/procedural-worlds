@@ -6,7 +6,7 @@ import { buildVoxelMesh, hash3 } from '../voxelMesh'
 import { CAVE, CHAMBER, TUNNELS, generateCave, sampleDensity, voxelCentre } from './caveGrid'
 import { caves } from '../../../systems/caves'
 import { player } from '../../../systems/player'
-import { SEA_LEVEL } from '../../../systems/sea'
+import { bayWaterY } from '../../../systems/bayTerrain'
 import { decayFactor, disturbance } from '../../../systems/excitation'
 import { createGlowTexture } from '../../../lib/glowTexture'
 import { FlashlightFish } from './FlashlightFish'
@@ -33,29 +33,33 @@ export function CaveOutcrop({ debug }: { debug: boolean }) {
   const { sampler } = useSeafloor()
   const grid = useMemo(() => generateCave(11), [])
 
-  // 1. Placement
+  // 1. Placement: the spot nearest the start where the whole chamber and tunnel A
+  //    stay under water at low tide, on ground level enough for the skirt to reach.
+  //    (In the bay that means the flat abyss just outside the islands.)
   const place = useMemo<CavePlacement>(() => {
-    let best = { x: 10, z: -4, base: Infinity }
-    for (let a = 0; a < 16; a++)
-      for (const dist of [9, 11, 13]) {
-        const cx = Math.cos((a / 16) * Math.PI * 2) * dist
-        const cz = Math.sin((a / 16) * Math.PI * 2) * dist
-        // The highest ground under the footprint decides the base (so the floor of
-        // the chamber is never under the terrain)
+    const lowWater = bayWaterY(-1) - 0.6
+    let best: { x: number; z: number; base: number; d: number } | null = null
+    let deepest = { x: 0, z: 0, base: Infinity, d: 0 }
+    for (let x = -18; x <= 18; x += 1)
+      for (let z = -18; z <= 18; z += 1) {
         let maxY = -Infinity
-        for (let s = 0; s < 24; s++) {
-          const r = CAVE.radius * 0.8 * Math.sqrt((s % 6) / 5)
-          const t = (s / 24) * Math.PI * 2 * 4
-          maxY = Math.max(maxY, sampler.worldY(cx + Math.cos(t) * r, cz + Math.sin(t) * r))
-        }
-        if (maxY < best.base) best = { x: cx, z: cz, base: maxY }
+        let minY = Infinity
+        for (let a2 = 0; a2 < 16; a2++)
+          for (const r of [0, CAVE.radius * 0.45, CAVE.radius * 0.9]) {
+            const y = sampler.worldY(x + Math.cos(a2) * r, z + Math.sin(a2) * r)
+            maxY = Math.max(maxY, y)
+            minY = Math.min(minY, y)
+          }
+        const base = maxY - 0.3
+        const d = Math.hypot(x, z)
+        if (base < deepest.base) deepest = { x, z, base, d }
+        const fits = base + CHAMBER.y + CHAMBER.r < lowWater && maxY - minY < -CAVE.bottom - 0.5
+        if (fits && (!best || d < best.d)) best = { x, z, base, d }
       }
-    // Keep the dome's top under the low-tide surface
-    const y = Math.min(best.base - 0.3, SEA_LEVEL - 2.5 - CAVE.height)
+    const spot = best ?? deepest // nothing fits: the deepest spot (the chamber may touch the surface)
     // Turn so local −x (tunnel A's direction) points at the origin, where you start
-    const ux = -best.x, uz = -best.z
-    const len = Math.hypot(ux, uz) || 1
-    return { x: best.x, y, z: best.z, angle: Math.atan2(uz / len, -ux / len) }
+    const len = Math.hypot(spot.x, spot.z) || 1
+    return { x: spot.x, y: spot.base, z: spot.z, angle: Math.atan2(-spot.z / len, spot.x / len) }
   }, [sampler])
 
   // World ↔ local (rotation about y by `angle`, then the offset)

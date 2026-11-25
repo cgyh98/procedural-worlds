@@ -4,7 +4,8 @@ import { useControls } from 'leva'
 import { Color, DoubleSide, FogExp2, Mesh, ShaderMaterial } from 'three'
 import { useWorld } from '../../store/useWorld'
 import { clock } from '../../clock/clock'
-import { SEA_LEVEL, sea } from '../../systems/sea'
+import { sea } from '../../systems/sea'
+import { bayWaterY } from '../../systems/bayTerrain'
 import { night } from '../../systems/night'
 import { player } from '../../systems/player'
 import { deepColor, surfaceColor } from './moonLight'
@@ -12,9 +13,10 @@ import { deepColor, surfaceColor } from './moonLight'
 // ─────────────────────────────────────────────────────────────────────────────
 // The sea surface seen from below, moved by the tide.
 //
-// HEIGHT: surfaceY = SEA_LEVEL + range × clock.tide. The tide (−1 … 1) comes from the
-// clock (src/clock/tides.ts), so the surface breathes twice a day and its range swells
-// at new and full moon (spring tides) and shrinks at the quarters (neap tides).
+// HEIGHT: the bay's water level, mean + range × clock.tide (normalized heights, set in
+// the Tides & flood fill step), turned into world y by the dive's vertical scale
+// (systems/bayTerrain.ts). So you swim in exactly the water the flood fill flooded, and
+// it rises and falls with the tide (bigger swings at new and full moon).
 //
 // LOOK: SNELL'S WINDOW. Light bends when it crosses from air into water. Looking up
 // from below, the whole sky above the sea is squeezed into a circle right overhead,
@@ -34,24 +36,20 @@ const MOONLIT_SKY = new Color(0.75, 0.85, 1)
 
 export function SeaSurface() {
   const tide = useControls('Tide (sea surface)', {
-    range: {
-      label: 'tidal range',
-      value: 1.2, min: 0, max: 3, step: 0.05,
-      hint: 'How far (world units) the surface rises above and sinks below mean sea level at a spring tide. The tide itself comes from the clock: watch the surface breathe, with bigger swings near new and full moon.',
-    },
     ripples: {
       value: 1, min: 0, max: 3, step: 0.05,
       hint: 'How rough the surface is. Ripples tilt the water, so the edge of Snell\'s window (the bright disc of sky overhead) wobbles and glints.',
     },
   })
 
-  const scene = useThree((s) => s.scene)
+  const { scene, camera } = useThree()
   const meshRef = useRef<Mesh>(null)
 
   const material = useMemo(
     () =>
       new ShaderMaterial({
         side: DoubleSide,
+        transparent: true, // see-through from above (the descent), opaque from below
         uniforms: {
           uTime: { value: 0 },
           uSky: { value: new Color() },
@@ -61,6 +59,7 @@ export function SeaSurface() {
           uMoon: { value: 0 },
           uRipples: { value: 1 },
           uCriticalCos: { value: CRITICAL_COS },
+          uAbove: { value: 0 }, // 1 when the camera is above the water (the descent)
         },
         vertexShader: /* glsl */ `
           varying vec3 vWorld;
@@ -71,7 +70,7 @@ export function SeaSurface() {
           }
         `,
         fragmentShader: /* glsl */ `
-          uniform float uTime, uFogDensity, uMoon, uRipples, uCriticalCos;
+          uniform float uTime, uFogDensity, uMoon, uRipples, uCriticalCos, uAbove;
           uniform vec3 uSky, uMirror, uFogColor;
           varying vec3 vWorld;
 
@@ -118,11 +117,23 @@ export function SeaSurface() {
             float crest = pow(max(0.0, 0.5 + 0.5 * sin(dot(vWorld.xz, vec2(2.3, 1.7)) + uTime * 2.0 + slope.x * 20.0)), 12.0);
             col += vec3(0.85, 0.95, 1.0) * crest * window * uMoon * uMoon * 0.8;
 
+            // SEEN FROM ABOVE (the descent): dark night water, a little see-through so the
+            // glowing lagoons and the shallow seafloor show, with moon glints and a
+            // brighter rim at grazing angles (Fresnel: water reflects more the flatter you look).
+            float alpha = 1.0;
+            if (uAbove > 0.5) {
+              float fresnel = pow(1.0 - abs(view.y), 3.0);
+              // glints only where the ripples line up (two crest patterns multiplied), not in stripes
+              float crest2 = pow(max(0.0, 0.5 + 0.5 * sin(dot(vWorld.xz, vec2(-1.3, 2.9)) + uTime * 1.6 + slope.y * 20.0)), 10.0);
+              col = mix(uMirror * 0.6, uSky, fresnel * 0.6) + vec3(0.85, 0.95, 1.0) * crest * crest2 * uMoon * 0.8;
+              alpha = 0.45 + 0.4 * fresnel;
+            }
+
             // Fog, done by hand (same formula as three.js FogExp2): far water melts away
             float fog = 1.0 - exp(-uFogDensity * uFogDensity * dist * dist);
             col = mix(col, uFogColor, fog);
 
-            gl_FragColor = vec4(col, 1.0);
+            gl_FragColor = vec4(col, alpha);
             #include <colorspace_fragment>
           }
         `,
@@ -137,7 +148,8 @@ export function SeaSurface() {
   useFrame(({ clock: frameClock }) => {
     const mesh = meshRef.current
     if (!mesh) return
-    sea.surfaceY = SEA_LEVEL + tide.range * clock.tide
+    // The bay's water level (Tides & flood fill step), moved by the clock's tide
+    sea.surfaceY = bayWaterY(clock.tide)
     mesh.position.set(player.position.x, sea.surfaceY, player.position.z)
 
     const moon = useWorld.getState().moonPhase
@@ -146,6 +158,10 @@ export function SeaSurface() {
     deepColor(moon, tmpDeep).multiplyScalar(water)
 
     const m = mesh.material as ShaderMaterial
+    // Above the water: don't write depth, so what's under the surface still draws
+    const above = camera.position.y > sea.surfaceY
+    m.uniforms.uAbove.value = above ? 1 : 0
+    m.depthWrite = !above
     m.uniforms.uTime.value = frameClock.elapsedTime
     // The window: the surface colour, lifted towards white by the moon (the sky is lit)
     m.uniforms.uSky.value.copy(tmpSurface).multiplyScalar(1.4).lerp(MOONLIT_SKY, 0.25 * moon * night.light)

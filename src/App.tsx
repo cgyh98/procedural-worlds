@@ -14,6 +14,9 @@ import { useUi } from './ui/useUi'
 import { useClock } from './clock/useClock'
 import { clock } from './clock/clock'
 import { usePresenterKeys } from './ui/usePresenterKeys'
+import { DescentDriver } from './descent/DescentDriver'
+import { DescentOverlay } from './descent/DescentOverlay'
+import { useDescent } from './descent/useDescent'
 import './ui/ui.css'
 
 // The ocean's base colour: almost black, with a hint of blue.
@@ -50,6 +53,7 @@ function App() {
   usePresenterKeys(toggleDebug)
   const recording = useUi((s) => s.recording)
   const take = useUi((s) => s.take)
+  const descending = useDescent((s) => s.phase) !== 'idle'
 
   // Presets: in record mode (and on R) the plate starts at its own night, so every
   // take has the same moon and tide. Browsing normally keeps one continuous night.
@@ -97,10 +101,12 @@ function App() {
         <Scene key={`scene-${activeModule.id}-${take}`} debug={debug} />
         {/* The clock: advances time in nights and writes the global moon phase (the moon conducts). */}
         <ClockDriver />
+        {/* The descent (Enter): moves the camera from the planet into the bay */}
+        <DescentDriver />
 
         {/* Drag to orbit, scroll to zoom, unless the tab drives the camera itself (the player). */}
         {/* Keyed by tab so its orbit target resets to the origin on every switch. */}
-        {!activeModule.controlsCamera && <OrbitControls key={`orbit-${activeModule.id}-${take}`} makeDefault />}
+        {!activeModule.controlsCamera && !descending && <OrbitControls key={`orbit-${activeModule.id}-${take}`} makeDefault />}
 
         {/* Post-processing: runs after the scene is drawn, on the finished image. */}
         <EffectComposer>
@@ -115,6 +121,7 @@ function App() {
       </div>
 
       {Overlay && <Overlay />}
+      <DescentOverlay />
       <ConceptCard key={activeModule.id} module={activeModule} debug={debug} />
       <Timeline debug={debug} />
     </div>
@@ -125,6 +132,7 @@ function App() {
 // where the phase belongs to the sliders).
 function applyPreset(night: number | undefined) {
   if (night === undefined || useClock.getState().mode !== 'clock') return
+  if (useDescent.getState().phase !== 'idle') return // the descent keeps its own night
   clock.t = night
 }
 

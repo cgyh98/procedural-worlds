@@ -1,7 +1,11 @@
+import { Color } from 'three'
 import { useEffect, useMemo } from 'react'
 import { useControls } from 'leva'
 import { generateHeightmap, type HeightStyle, type NoiseType } from './heightmap'
 import { seafloor } from '../../systems/seafloor'
+import { bayTerrain, bayWater, bayY } from '../../systems/bayTerrain'
+import { erodeFully } from '../erosion/erosion'
+import { mulberry32 } from '../../lib/random'
 
 export const MAP_SIZE = 40 // world units across
 export const FLOOR_Y = -6 // the seafloor sits below the origin, so open water is above it
@@ -9,15 +13,35 @@ export const FLOOR_Y = -6 // the seafloor sits below the origin, so open water i
 // Answers questions about the seafloor at any world position (x, z).
 // Other systems (kelp, reefs, paths…) use this to place things on the terrain.
 export type SeafloorSampler = {
-  height: (x: number, z: number) => number // normalized, −1 (trench) … 1 (ridge)
+  height: (x: number, z: number) => number // normalized, −1 (trench) … 1 (ridge): the TRUE height (habitat filters use it)
   worldY: (x: number, z: number) => number // actual y of the surface in the 3D scene
   slope: (x: number, z: number) => number // steepness in degrees, 0 = flat, 90 = vertical
+}
+
+// Which version of the terrain a step wants:
+//   'raw'  the noise terrain itself (the bay chapter's steps, which build the bay)
+//   'bay'  the finished bay: eroded, with the dive's vertical scale (bathymetric
+//          exaggeration, systems/bayTerrain.ts). Every step after the bay chapter
+//          happens here, so the atlas is one place.
+export type SeafloorStage = 'raw' | 'bay'
+
+// The eroded terrain: the Erosion step's result if it carved this terrain, otherwise
+// carved here once (same defaults and seed) and cached, so the several steps that
+// make up the World share one erosion.
+const erodedCache = { key: '', heights: null as Float32Array | null }
+function erodedTerrain(key: string, raw: Float32Array, n: number) {
+  if (bayTerrain.key === key && bayTerrain.heights && bayTerrain.flows > 0) return bayTerrain.heights.slice()
+  if (erodedCache.key !== key || !erodedCache.heights) {
+    erodedCache.key = key
+    erodedCache.heights = erodeFully(raw, n, mulberry32(12345))
+  }
+  return erodedCache.heights
 }
 
 // The seafloor's sliders + generated heightmap, as a reusable hook.
 // The Seafloor tab uses it to draw the terrain; other tabs (Distributions…) use it to
 // get the same terrain *and* a sampler to place things on it.
-export function useSeafloor() {
+export function useSeafloor(stage: SeafloorStage = 'bay') {
   const map = useControls('Seafloor map', {
     noise: {
       value: 'simplex' as NoiseType,
@@ -94,9 +118,27 @@ export function useSeafloor() {
   // The edge falloff is a cheap separate pass, so sliding it never re-runs the noise.
   const heights = useMemo(() => applyEdgeFalloff(raw, map.resolution, map.edge), [raw, map.resolution, map.edge])
 
+  // A short id for THIS terrain (its generation settings). Lets later steps tell
+  // whether a result (e.g. the eroded terrain) was made from the same terrain.
+  const key = [map.noise, map.style, map.scale, map.octaves, map.persistence, map.lacunarity, map.seed, map.edge, map.resolution].join('|')
+
+  // The bay stage: the eroded terrain (from the Erosion step if it carved this terrain,
+  // else carved here once and cached), then remapped so that the usual
+  // FLOOR_Y + h × depth lands on the bay's exaggerated world heights. The true heights
+  // stay available for habitat filters (sampler.height) and colours.
+  const bay = useMemo(() => {
+    if (stage !== 'bay') return null
+    const eroded = erodedTerrain(key, heights, map.resolution)
+    const mean = bayWater.mean
+    const display = new Float32Array(eroded.length)
+    for (let k = 0; k < eroded.length; k++) display[k] = (bayY(eroded[k], mean) - FLOOR_Y) / map.depth
+    return { eroded, display, colors: bayColors(eroded, mean) }
+  }, [stage, key, heights, map.resolution, map.depth])
+
+  const shown = bay ? bay.display : heights
   const sampler = useMemo(
-    () => createSampler(heights, map.resolution, MAP_SIZE, map.depth),
-    [heights, map.resolution, map.depth],
+    () => createSampler(shown, map.resolution, MAP_SIZE, map.depth, bay?.eroded),
+    [shown, map.resolution, map.depth, bay],
   )
 
   // Share the sampler with per-frame systems (the player uses it as solid ground).
@@ -109,13 +151,12 @@ export function useSeafloor() {
     }
   }, [sampler, is2D])
 
-  // A short id for THIS terrain (its generation settings). Lets later steps tell
-  // whether a result (e.g. the eroded terrain) was made from the same terrain.
-  const key = [map.noise, map.style, map.scale, map.octaves, map.persistence, map.lacunarity, map.seed, map.edge, map.resolution].join('|')
-
   return {
     key,
-    heights,
+    stage,
+    heights: shown, // what to draw (for 'bay': remapped to the dive's vertical scale)
+    trueHeights: bay ? bay.eroded : heights, // normalized −1 … 1
+    colors: bay?.colors, // 'bay': land / shallows / deep colours from the true heights
     resolution: map.resolution,
     size: MAP_SIZE,
     depth: map.depth,
@@ -128,12 +169,13 @@ export type Seafloor = ReturnType<typeof useSeafloor>
 
 // Bilinear sampling: a world position usually falls *between* grid vertices, so we
 // blend the 4 surrounding heights by how close the point is to each.
-export function createSampler(heights: Float32Array, n: number, size: number, depth: number): SeafloorSampler {
+// `filterHeights` (optional): the true heights for sampler.height when `heights` are
+// remapped for display (the bay stage). worldY and slope always use `heights`.
+export function createSampler(heights: Float32Array, n: number, size: number, depth: number, filterHeights?: Float32Array): SeafloorSampler {
   const cell = size / (n - 1)
   const clampIdx = (k: number) => Math.min(Math.max(k, 0), n - 1)
-  const at = (i: number, j: number) => heights[clampIdx(j) * n + clampIdx(i)]
-
-  const height = (x: number, z: number) => {
+  const bilinear = (arr: Float32Array) => (x: number, z: number) => {
+    const at = (i: number, j: number) => arr[clampIdx(j) * n + clampIdx(i)]
     // World → grid coordinates (fractional)
     const u = (x + size / 2) / cell
     const v = (z + size / 2) / cell
@@ -146,9 +188,11 @@ export function createSampler(heights: Float32Array, n: number, size: number, de
     const bottom = at(i, j + 1) + (at(i + 1, j + 1) - at(i, j + 1)) * fu
     return top + (bottom - top) * fv
   }
+  const height = bilinear(heights)
+  const trueHeight = filterHeights ? bilinear(filterHeights) : height
 
   return {
-    height,
+    height: trueHeight,
     worldY: (x, z) => FLOOR_Y + height(x, z) * depth,
     // Slope from the height gradient (central differences, one cell each way),
     // in world units so it matches what you see: angle = atan(rise / run).
@@ -194,6 +238,30 @@ export function applyEdgeFalloff(raw: Float32Array, n: number, width: number): F
       const mask = t * t * (3 - 2 * t) // smoothstep
       out[j * n + i] = raw[j * n + i] - mask * DROP
     }
+  }
+  return out
+}
+
+// Colours for the bay stage, from the TRUE heights: under the water the cobalt depth
+// ramp (deep → shallow), above it dark island rock with a hint of green.
+const DEEP_C = new Color('#03061a')
+const MID_C = new Color('#143a7a')
+const SHALLOW_C = new Color('#2a78b8')
+const SHORE_C = new Color('#1d3a3a')
+const PEAK_C = new Color('#4d6b5c')
+function bayColors(h: Float32Array, mean: number) {
+  const out = new Float32Array(h.length * 3)
+  const c = new Color()
+  for (let k = 0; k < h.length; k++) {
+    const d = mean - h[k] // > 0 underwater
+    if (d > 0) {
+      const t = Math.min(d / 0.6, 1) // 0 at the shore … 1 deep
+      if (t < 0.25) c.copy(SHALLOW_C).lerp(MID_C, t / 0.25)
+      else c.copy(MID_C).lerp(DEEP_C, (t - 0.25) / 0.75)
+    } else c.copy(SHORE_C).lerp(PEAK_C, Math.min(-d / 0.8, 1))
+    out[k * 3] = c.r
+    out[k * 3 + 1] = c.g
+    out[k * 3 + 2] = c.b
   }
   return out
 }

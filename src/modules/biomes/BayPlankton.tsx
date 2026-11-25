@@ -29,7 +29,7 @@ const ARROW_STEP = 6 // debug arrows: one every 6 cells
 type Props = {
   n: number
   size: number
-  y: number // world height of the water surface (the plankton float in it)
+  y: number | (() => number) // world height of the water surface (a function if it moves with the tide)
   water: (k: number) => boolean // is this cell underwater at the current level?
   dist: Int32Array // flood fill distance from the open sea (−1 = enclosed / not water)
   count: number
@@ -71,7 +71,7 @@ export function BayPlankton({ n, size, y, water, dist, count, speed, debug }: Pr
   // 2. The plankton: positions in the plane of the water, seeded. Kept in a ref (not a
   //    memo) because the frame loop changes them every frame; re-seeded when the count
   //    or map size changes.
-  const state = useRef<{ count: number; size: number; pos: Float32Array; glow: Float32Array; rand: () => number } | null>(null)
+  const state = useRef<{ count: number; size: number; pos: Float32Array; glow: Float32Array; rand: () => number; depth: Float32Array } | null>(null)
   const plankton = () => {
     if (!state.current || state.current.count !== count || state.current.size !== size) {
       const rand = mulberry32(31)
@@ -80,7 +80,10 @@ export function BayPlankton({ n, size, y, water, dist, count, speed, debug }: Pr
         pos[p * 2] = (rand() - 0.5) * size
         pos[p * 2 + 1] = (rand() - 0.5) * size
       }
-      state.current = { count, size, pos, glow: new Float32Array(count), rand }
+      // each plankton floats at its own depth just under the surface (a layer, not a sheet)
+      const depth = new Float32Array(count)
+      for (let p = 0; p < count; p++) depth[p] = rand() * rand() * 0.9
+      state.current = { count, size, pos, glow: new Float32Array(count), rand, depth }
     }
     return state.current
   }
@@ -114,8 +117,9 @@ export function BayPlankton({ n, size, y, water, dist, count, speed, debug }: Pr
     const pts = pointsRef.current
     if (!pts) return
     const dt = Math.min(delta, 0.05)
-    const { pos, glow, rand } = plankton()
+    const { pos, glow, rand, depth } = plankton()
     const flow = clock.tideFlow * speed // + in, − out
+    const surfaceY = typeof y === 'function' ? y() : y
     const drift = 0.35 // random wander, in world units per second
     const posAttr = pts.geometry.attributes.position as BufferAttribute
     const colAttr = pts.geometry.attributes.color as BufferAttribute
@@ -160,12 +164,15 @@ export function BayPlankton({ n, size, y, water, dist, count, speed, debug }: Pr
       const target = dist[k] < 0 ? 1 : 0
       glow[p] += (target - glow[p]) * Math.min(1, dt * 1.5)
       const g = glow[p]
+      // Fade out towards the map's border, so the field has no hard square edge
+      const edge = Math.min(size / 2 - Math.abs(x), size / 2 - Math.abs(z)) / (size * 0.12)
+      const fadeEdge = Math.min(Math.max(edge, 0), 1)
       out[p * 3] = x
-      out[p * 3 + 1] = y
+      out[p * 3 + 1] = surfaceY - depth[p]
       out[p * 3 + 2] = z
-      col[p * 3] = OPEN.r + (TRAPPED.r - OPEN.r) * g
-      col[p * 3 + 1] = OPEN.g + (TRAPPED.g - OPEN.g) * g
-      col[p * 3 + 2] = OPEN.b + (TRAPPED.b - OPEN.b) * g
+      col[p * 3] = (OPEN.r + (TRAPPED.r - OPEN.r) * g) * fadeEdge
+      col[p * 3 + 1] = (OPEN.g + (TRAPPED.g - OPEN.g) * g) * fadeEdge
+      col[p * 3 + 2] = (OPEN.b + (TRAPPED.b - OPEN.b) * g) * fadeEdge
     }
     posAttr.needsUpdate = true
     colAttr.needsUpdate = true
@@ -183,7 +190,7 @@ export function BayPlankton({ n, size, y, water, dist, count, speed, debug }: Pr
           const x0 = -size / 2 + i * cell
           const z0 = -size / 2 + j * cell
           const on = dist[kk] >= 0 ? 1 : 0
-          arr.set([x0, y + 0.03, z0, x0 + field[kk * 2] * len * on, y + 0.03, z0 + field[kk * 2 + 1] * len * on], v)
+          arr.set([x0, surfaceY + 0.03, z0, x0 + field[kk * 2] * len * on, surfaceY + 0.03, z0 + field[kk * 2 + 1] * len * on], v)
           v += 6
         }
       a.needsUpdate = true

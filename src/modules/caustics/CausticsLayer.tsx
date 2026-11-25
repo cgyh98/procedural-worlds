@@ -1,5 +1,8 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
+import { sea } from '../../systems/sea'
+import { bayWaterY } from '../../systems/bayTerrain'
+import { clock as worldClock } from '../../clock/clock'
 import { AdditiveBlending, Group, ShaderMaterial } from 'three'
 import { buildTerrainGeometry } from '../seafloor/terrainGeometry'
 import { FLOOR_Y, type Seafloor } from '../seafloor/useSeafloor'
@@ -46,6 +49,7 @@ export function CausticsLayer({ seafloor, settings, debug }: { seafloor: Seafloo
     u.uLayered.value = settings.mode === 'layered' ? 1 : 0
     u.uDebug.value = debug ? 1 : 0
     u.uYScale.value = yScale
+    u.uWaterY.value = sea.surfaceY === Infinity ? bayWaterY(worldClock.tide) : sea.surfaceY
   })
 
   if (settings.mode === 'off') return null

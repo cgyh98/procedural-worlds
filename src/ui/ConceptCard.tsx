@@ -2,6 +2,7 @@ import type { WorldModule } from '../modules/types'
 import { chapterOf } from '../modules/registry'
 import { formatSyllabus } from './formatSyllabus'
 import { useUi } from './useUi'
+import { startDescent } from '../descent/startDescent'
 
 // The step's label, bottom-left, laid out like a museum placard. Same layout everywhere:
 //   II · THE WATER — step 1 of 2                      module 12–14
@@ -47,6 +48,12 @@ export function ConceptCard({ module, debug }: { module: WorldModule; debug: boo
             </li>
           ))}
         </ul>
+      )}
+
+      {chapter && !chapter.numeral && !recording && (
+        <button className="concept-descend" onClick={startDescent} title="Fall from the planet into the bay, Powers of Ten style (key: Enter)">
+          ▼ Descend into the bay <span className="concept-key">Enter</span>
+        </button>
       )}
 
       {module.techniques && (

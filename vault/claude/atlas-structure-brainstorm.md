@@ -94,3 +94,6 @@ Feature freeze at the end of Sunday, then two days for the look.
 | Wed 12-02 | record | Record, buffer. Sound design (ambient water, a low tone) belongs in the video edit, not the code |
 
 Cut order if late: fireworms → the split view → transitions (use a simple fade).
+
+## Update (2026-11-25, evening): one place + the descent
+The chapters only connected in their titles, so two things were added before the water chapter: the whole atlas after the bay chapter now happens **in the bay**, and **Enter** plays a Powers of Ten **descent** from the planet into the water ([[one-place-and-the-descent]]). Remaining before the freeze: the water chapter (migration, the new vs. full split, "I · The pull").

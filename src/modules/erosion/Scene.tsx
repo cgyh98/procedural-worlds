@@ -19,7 +19,7 @@ const DEPOSITED = new Color('#3fd6e0')
 const NEUTRAL = new Color('#1a2440')
 
 export function ErosionScene({ debug }: ModuleSceneProps) {
-  const seafloor = useSeafloor()
+  const seafloor = useSeafloor('raw') // step 2 carves the raw terrain
   const { heights: original, resolution: n, size, depth, key } = seafloor
 
   const [resetCount, setResetCount] = useState(0)

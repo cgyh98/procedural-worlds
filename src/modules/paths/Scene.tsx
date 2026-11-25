@@ -21,10 +21,10 @@ export function PathsScene({ debug }: ModuleSceneProps) {
       value: 7, min: 4, max: 16, step: 0.5,
       hint: 'Minimum distance between reef colonies (they are placed with Poisson disk sampling, like the kelp).',
     },
-    minHeight: {
-      label: 'min height',
-      value: -0.3, min: -1, max: 1, step: 0.01,
-      hint: 'Reefs only form where the seafloor is at least this high (−1 trench … 1 ridge): they need light.',
+    reefBand: {
+      label: 'reef depth band',
+      value: [-0.75, -0.28] as [number, number], min: -1, max: 1, step: 0.01,
+      hint: 'Reefs only form where the seafloor height is inside this band (−1 trench … 1 ridge): high enough for light, but under the water (the bay\'s water level is −0.25 by default; above it is land).',
     },
     graph: {
       value: 'gabriel' as GraphType,
@@ -78,9 +78,12 @@ export function PathsScene({ debug }: ModuleSceneProps) {
     const pts = samplePoints('poisson', size * 0.85, net.spacing, net.seed)
     const out: { x: number; z: number }[] = []
     for (let p = 0; p < pts.length; p += 2)
-      if (sampler.height(pts[p], pts[p + 1]) >= net.minHeight) out.push({ x: pts[p], z: pts[p + 1] })
+      {
+        const h = sampler.height(pts[p], pts[p + 1])
+        if (h >= net.reefBand[0] && h <= net.reefBand[1]) out.push({ x: pts[p], z: pts[p + 1] })
+      }
     return out
-  }, [size, net.spacing, net.seed, net.minHeight, sampler])
+  }, [size, net.spacing, net.seed, net.reefBand, sampler])
 
   // 2. Edges: which reefs connect
   const edges = useMemo(() => buildGraph(nodes2D, net.graph, net.k), [nodes2D, net.graph, net.k])

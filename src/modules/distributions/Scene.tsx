@@ -6,6 +6,7 @@ import { SeafloorView } from '../seafloor/Scene'
 import { mulberry32 } from '../../lib/random'
 import { samplePoints, type SamplingMethod } from './sampling'
 import { Kelp, type Strand } from './Kelp'
+import { SEA_LEVEL } from '../../systems/sea'
 import { SamplePoints } from './SamplePoints'
 
 // Distributions = the seafloor + kelp placed on it.
@@ -26,8 +27,8 @@ export function DistributionsScene({ debug, embedded = false }: ModuleSceneProps
       hint: 'Minimum distance between kelp (Poisson disk), or the grid cell size (jittered grid). Random uses the same number of points as the grid.',
     },
     habitat: {
-      value: [-0.2, 1] as [number, number], min: -1, max: 1, step: 0.01,
-      hint: 'Height band where kelp can grow (−1 = deepest trench, 1 = highest ridge). Real kelp needs sunlight or moonlight, so it lives in the shallows.',
+      value: [-0.65, -0.28] as [number, number], min: -1, max: 1, step: 0.01,
+      hint: 'Height band where kelp can grow (−1 = deepest trench, 1 = highest ridge). Real kelp needs light, so it lives in the shallows: just below the bay\'s water level (−0.25 by default; above it is dry land).',
     },
     maxSlope: {
       label: 'max slope',
@@ -95,7 +96,8 @@ export function DistributionsScene({ debug, embedded = false }: ModuleSceneProps
         x: accepted[p],
         z: accepted[p + 2],
         baseY: accepted[p + 1] - 0.05,
-        length: kelp.length * (0.6 + rand() * 0.8),
+        // never taller than the water above it (the bay is shallow)
+        length: Math.min(kelp.length * (0.6 + rand() * 0.8), Math.max(0.3, SEA_LEVEL - 0.6 - (accepted[p + 1] - 0.05))),
         phase: rand() * Math.PI * 2,
       })
     return out

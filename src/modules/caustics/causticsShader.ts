@@ -29,6 +29,7 @@ export function createCausticsUniforms() {
       uLayered: { value: 0 }, // 0 = one web, 1 = two webs stacked
       uDebug: { value: 0 }, // 1 = show the raw Worley cells
       uYScale: { value: 4 }, // the terrain's vertical stretch (to correct normals)
+      uWaterY: { value: 1e9 }, // world y of the water surface: no caustics on dry land
       uColor: { value: new Color(0.35, 0.8, 1.7) }, // icy electric blue (cosmos board)
     },
   ])
@@ -46,10 +47,12 @@ export const causticsVertexShader = /* glsl */ `
   varying vec2 vWorldXZ;   // position on the seafloor, in world units
   varying float vHeight;   // normalized height, −1 (trench) … 1 (ridge)
   varying float vUp;       // how much the surface faces upwards (0 = wall, 1 = flat)
+  varying float vWorldY;   // world height (caustics only below the water surface)
 
   void main() {
     vec4 worldPos = modelMatrix * vec4(position, 1.0);
     vWorldXZ = worldPos.xz;
+    vWorldY = worldPos.y;
     vHeight = position.y; // the geometry stores heights in [-1, 1]
 
     // The terrain is stretched vertically by uYScale, which tilts the true normals:
@@ -75,10 +78,12 @@ export const causticsFragmentShader = /* glsl */ `
   uniform float uLayered;
   uniform float uDebug;
   uniform vec3 uColor;
+  uniform float uWaterY;
 
   varying vec2 vWorldXZ;
   varying float vHeight;
   varying float vUp;
+  varying float vWorldY;
 
   // A pseudo-random 2D vector per grid cell: the same input always gives the same
   // output, so every pixel agrees on where each cell's point is.
@@ -142,6 +147,8 @@ export const causticsFragmentShader = /* glsl */ `
     float heightFactor = mix(1.0 - uHeightBoost, 1.0, (vHeight + 1.0) * 0.5);
     float facing = smoothstep(0.2, 0.9, vUp);
     vec3 col = uColor * c * uIntensity * heightFactor * facing;
+    // Caustics are light focused by the water's surface: none on dry land
+    col *= 1.0 - smoothstep(uWaterY - 0.05, uWaterY + 0.15, vWorldY);
 
     // Debug: show the Worley cells themselves (each cell a random dim colour) with
     // their borders, i.e. the structure behind the web.

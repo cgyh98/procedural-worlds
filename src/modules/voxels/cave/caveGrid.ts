@@ -16,7 +16,7 @@ import type { VoxelGrid } from '../voxelGrid'
 
 export const CAVE = {
   width: 14, // x and z extent of the grid, world units
-  bottom: -4, // the grid starts below the base (a skirt that sinks into the seafloor)
+  bottom: -7, // the grid starts below the base (a skirt that sinks into the seafloor)
   top: 7,
   voxel: 0.25, // voxel size
   radius: 6.3, // dome radius (x/z)

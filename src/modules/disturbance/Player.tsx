@@ -6,6 +6,7 @@ import { player, type DisturbanceShape } from '../../systems/player'
 import { seafloor } from '../../systems/seafloor'
 import { sea } from '../../systems/sea'
 import { clampCameraToCave, resolveCaveCollision } from '../../systems/caves'
+import { useDescent } from '../../descent/useDescent'
 import { useKeys } from './useKeys'
 
 const TURN_SPEED = 2.2 // radians per second
@@ -72,11 +73,13 @@ export function Player() {
 
   const keys = useKeys()
   const yaw = useRef(0) // heading angle around the vertical axis
+  const spawned = useRef(false) // found a deep enough spot to start in (needs the seafloor)
 
   // Register as the active player while this component is mounted.
   useEffect(() => {
     player.active = true
-    player.position.set(0, 0, 0)
+    player.position.set(0, 1, 0) // until the seafloor is known (see SPAWN below)
+    spawned.current = false
     player.velocity.set(0, 0, 0)
     return () => {
       player.active = false
@@ -117,29 +120,69 @@ export function Player() {
 
     player.position.addScaledVector(player.velocity, dt)
 
-    // ── Solid seafloor (a heightfield collision) ──
-    // The terrain is a heightmap: one height per (x, z). So "am I inside the ground?"
-    // is a single question: is my y below the ground's y right here? If so, put the
-    // player back on top and cancel the downward speed (the floor pushes back).
-    // Sideways speed is kept, so you glide along the slope instead of sticking.
     const ground = seafloor.sampler
-    if (ground) {
-      const minY = ground.worldY(player.position.x, player.position.z) + BODY_CLEARANCE
-      if (player.position.y < minY) {
-        player.position.y = minY
-        if (player.velocity.y < 0) player.velocity.y = 0
-      }
+
+    // ── SPAWN: start in water deep enough to swim ──
+    // The centre of the bay can be shallow (or dry at low tide), so the first frame
+    // the seafloor is known, spiral out from the centre to the first spot with at
+    // least 2.5 units of water, and start halfway down.
+    if (ground && !spawned.current && sea.surfaceY !== Infinity) {
+      spawned.current = true
+      search: for (let r = 0; r < 18; r += 0.75)
+        for (let a = 0; a < 16; a++) {
+          const x = Math.cos((a / 16) * Math.PI * 2) * r
+          const z = Math.sin((a / 16) * Math.PI * 2) * r
+          const floor = ground.worldY(x, z)
+          if (sea.surfaceY - floor >= 2.5) {
+            player.position.set(x, (floor + sea.surfaceY) / 2, z)
+            break search
+          }
+        }
     }
-    // ── The sea surface (moves with the tide): the same clamp from above ──
+
+    // ── The sea surface (moves with the tide) ──
     // sea.surfaceY is Infinity when there is no surface, so this never triggers then.
     const maxY = sea.surfaceY - SURFACE_CLEARANCE
     if (player.position.y > maxY) {
       player.position.y = maxY
       if (player.velocity.y > 0) player.velocity.y = 0
     }
+
+    // ── Solid seafloor (a heightfield collision), AFTER the surface: the ground wins ──
+    // The terrain is a heightmap: one height per (x, z). So "am I inside the ground?"
+    // is a single question: is my y below the ground's y right here? If so, put the
+    // player back on top and cancel the downward speed (the floor pushes back).
+    // Sideways speed is kept, so you glide along the slope instead of sticking.
+    if (ground) {
+      const floor = ground.worldY(player.position.x, player.position.z)
+      const minY = floor + BODY_CLEARANCE
+      if (player.position.y < minY) {
+        player.position.y = minY
+        if (player.velocity.y < 0) player.velocity.y = 0
+      }
+      // ── Too shallow? The water carries you downhill ──
+      // Where the water is shallower than the body needs (the tide went out), push
+      // the player along the downhill direction of the seafloor (minus its gradient),
+      // harder the shallower it is, until it reaches deep enough water again.
+      const need = BODY_CLEARANCE + SURFACE_CLEARANCE
+      const depth = sea.surfaceY - floor
+      if (depth < need) {
+        const e = 0.4
+        const gx = ground.worldY(player.position.x + e, player.position.z) - ground.worldY(player.position.x - e, player.position.z)
+        const gz = ground.worldY(player.position.x, player.position.z + e) - ground.worldY(player.position.x, player.position.z - e)
+        const len = Math.hypot(gx, gz) || 1
+        const push = Math.min(need - depth, 2) * 4 // units per second²
+        player.velocity.x -= (gx / len) * push * dt
+        player.velocity.z -= (gz / len) * push * dt
+      }
+    }
+
     // ── The cave walls (a voxel density field): pushed out along the gradient ──
     resolveCaveCollision(player.position, player.velocity)
     player.speed = player.velocity.length()
+
+    // During the descent (Enter) the camera belongs to the descent, not the follow cam
+    if (useDescent.getState().phase !== 'idle') return
 
     // ── Follow camera ──
     // Target: behind (opposite of forward) and above the player.

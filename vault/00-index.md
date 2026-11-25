@@ -45,6 +45,7 @@
 - [[firebase-hosting-setup]] (accepted): personal Firebase project, live at https://bioluminescent-ocean.web.app
 - [[remove-scene-shell]] (accepted): Scene shell tab removed; modules 1–3 are the atlas itself
 - [[atlas-chapters]] (accepted, chapters superseded): two-level tab bar, presenter keys, record mode, presets
+- [[one-place-and-the-descent]] (accepted): every step after the bay happens in the bay (bathymetric exaggeration); Enter = the Powers of Ten descent from the planet into the water
 - [[atlas-story-chapters]] (accepted): one phenomenon from the moon down; chapters as questions, labs as numbered steps, museum labels, syllabus index
 
 ## Open questions

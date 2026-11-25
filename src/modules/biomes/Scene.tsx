@@ -10,7 +10,7 @@ import { classify, HABITATS, ZONES, type Classifier } from './classify'
 import { floodFromEdges, labelComponents, type Connectivity } from './floodFill'
 import { hash3 } from '../voxels/voxelMesh'
 import { clock as worldClock } from '../../clock/clock'
-import { bayTerrain } from '../../systems/bayTerrain'
+import { bayTerrain, bayWater } from '../../systems/bayTerrain'
 import { erodeFully, DEFAULT_FLOWS } from '../erosion/erosion'
 import { mulberry32 } from '../../lib/random'
 import { BayPlankton } from './BayPlankton'
@@ -21,7 +21,7 @@ const FRONTIER = new Color('#e6f4ff') // the flood's advancing edge
 const BAY_GLOW = new Color(0.4, 2.2, 1.3)
 
 export function BiomesScene({ debug }: ModuleSceneProps) {
-  const seafloor = useSeafloor()
+  const seafloor = useSeafloor('raw') // step 3 erodes/floods it itself (raw ↔ eroded dropdown)
   const { heights: rawHeights, resolution: n, size, depth, is2D, key } = seafloor
 
   // ── The bay pipeline: which terrain this step floods ──
@@ -100,6 +100,11 @@ export function BiomesScene({ debug }: ModuleSceneProps) {
     if (stepped !== clockLevel) setClockLevel(stepped)
   })
   const level = tide.follow ? clockLevel : tide.level
+  // This step owns the bay's water level: the dive and the World read it (bayWater)
+  useEffect(() => {
+    bayWater.mean = tide.level
+    bayWater.range = tide.range
+  }, [tide.level, tide.range])
 
   // 1. Biome per cell
   const biomes = useMemo(() => classify(bio.classifier, heights, n, size, sampler, 3), [bio.classifier, heights, n, size, sampler])

@@ -1,7 +1,10 @@
 import { useEffect, useRef } from 'react'
 import { useControls } from 'leva'
 import { useFrame } from '@react-three/fiber'
-import { Vector3, type AmbientLight, type DirectionalLight } from 'three'
+import { Vector3, type AmbientLight, type DirectionalLight, type Mesh } from 'three'
+import { sea } from '../../systems/sea'
+import { bayWaterY } from '../../systems/bayTerrain'
+import { clock } from '../../clock/clock'
 import { night } from '../../systems/night'
 import type { ModuleSceneProps } from '../types'
 import { player } from '../../systems/player'
@@ -9,7 +12,7 @@ import { useSeafloor, type Seafloor } from './useSeafloor'
 import { Terrain, type TerrainLook } from './Terrain'
 
 export function SeafloorScene({ debug }: ModuleSceneProps) {
-  const seafloor = useSeafloor()
+  const seafloor = useSeafloor('raw') // step 1 of the bay: the noise terrain itself
   return <SeafloorView seafloor={seafloor} debug={debug} />
 }
 
@@ -40,6 +43,7 @@ export function SeafloorView({ seafloor, debug }: { seafloor: Seafloor; debug: b
 
       <Terrain
         heights={seafloor.heights}
+        colors={debug ? undefined : seafloor.colors}
         resolution={seafloor.resolution}
         size={seafloor.size}
         depth={seafloor.depth}
@@ -47,8 +51,28 @@ export function SeafloorView({ seafloor, debug }: { seafloor: Seafloor; debug: b
         debug={debug}
         look={look}
       />
+      {seafloor.stage === 'bay' && !seafloor.is2D && <LabWater size={seafloor.size} />}
       <MapViewCamera is2D={seafloor.is2D} />
     </>
+  )
+}
+
+// The bay's water in the lab views (Kelp, Reef routes, Moonlight): a translucent sheet
+// at the tide level, so the islands read as islands. Hidden in the World, where the
+// dive's own sea surface (atmosphere/SeaSurface) takes over.
+function LabWater({ size }: { size: number }) {
+  const ref = useRef<Mesh>(null)
+  useFrame(() => {
+    const m = ref.current
+    if (!m) return
+    m.visible = sea.surfaceY === Infinity
+    m.position.y = bayWaterY(clock.tide)
+  })
+  return (
+    <mesh ref={ref} rotation={[-Math.PI / 2, 0, 0]} renderOrder={2}>
+      <planeGeometry args={[size, size]} />
+      <meshStandardMaterial color="#2a6fb8" emissive="#0b2a5c" transparent opacity={0.45} depthWrite={false} roughness={0.15} />
+    </mesh>
   )
 }
 
