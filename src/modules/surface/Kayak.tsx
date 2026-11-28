@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
-import { AdditiveBlending, BufferGeometry, Color, ShaderMaterial, Float32BufferAttribute, Group, Points, Vector3, type BufferAttribute } from 'three'
+import { AdditiveBlending, BufferGeometry, Color, DoubleSide, Float32BufferAttribute, Group, Points, Vector3, type BufferAttribute } from 'three'
 import { createGlowTexture } from '../../lib/glowTexture'
 import { mulberry32 } from '../../lib/random'
 import { useKeys } from '../disturbance/useKeys'
@@ -8,6 +8,7 @@ import { player } from '../../systems/player'
 import { useDescent } from '../../descent/useDescent'
 import { MOON_SKY_DIR } from './sky'
 import { kayakCameraPose } from './kayakCamera'
+import { BELL, CORE, TENTACLE_ROOT, TENTACLE_TIP } from '../disturbance/glowPalette'
 
 // ─────────────────────────────────────────────────────────────────────────────
 // The kayak: the disturbance at the surface (the human scale between the bay and the
@@ -17,8 +18,9 @@ import { kayakCameraPose } from './kayakCamera'
 // It moves on the water plane only (y = the water level). It writes the shared
 // player state, so the SAME excitation rule that lights plankton around the
 // jellyfish lights the surface plankton around the kayak.
-// Drawn as a SILHOUETTE: deep navy with only a thin moonlit rim (Fresnel), so the
-// brightest thing in the frame is the water it stirs, not the person (art crit 11-28).
+// Drawn in light, in the same language as the glow jellyfish (below the surface):
+// translucent additive shells like its bell, a small bright core like its heart, and
+// lines of light in its tentacle gradient (sea-green → deep blue). Same colours.
 //   W / S  paddle forward / back     A / D  turn
 // ─────────────────────────────────────────────────────────────────────────────
 
@@ -63,35 +65,44 @@ export function Kayak({ isWater, waterY, groundY, downhill, start }: Props) {
   }, [])
   useEffect(() => () => sparkGeometry.dispose(), [sparkGeometry])
   const glow = useMemo(() => createGlowTexture(), [])
-  const paint = useMemo(
-    () =>
-      new ShaderMaterial({
-        uniforms: { uBase: { value: new Color('#070d22') }, uRim: { value: new Color('#9fb6e8') }, uMoon: { value: MOON_SKY_DIR.clone() } },
-        vertexShader: /* glsl */ `
-          varying vec3 vN;
-          varying vec3 vV;
-          void main() {
-            vec4 world = modelMatrix * vec4(position, 1.0);
-            vN = normalize(mat3(modelMatrix) * normal);
-            vV = normalize(cameraPosition - world.xyz);
-            gl_Position = projectionMatrix * viewMatrix * world;
-          }
-        `,
-        fragmentShader: /* glsl */ `
-          uniform vec3 uBase, uRim, uMoon;
-          varying vec3 vN;
-          varying vec3 vV;
-          void main() {
-            // a thin rim where the surface turns away from you AND faces the moon
-            float rim = pow(1.0 - max(dot(vN, vV), 0.0), 3.0) * smoothstep(-0.2, 0.6, dot(vN, uMoon));
-            gl_FragColor = vec4(uBase + uRim * rim * 0.55, 1.0);
-            #include <colorspace_fragment>
-          }
-        `,
-      }),
-    [],
-  )
-  useEffect(() => () => paint.dispose(), [paint])
+  // Drawn in light, like the glow jellyfish: lines in the tentacle gradient
+  // (sea-green → deep blue), built once: the gunwale (the hull's rim) as an ellipse,
+  // a keel line, and the paddle shaft
+  const lines = useMemo(() => {
+    const pos: number[] = []
+    const col: number[] = []
+    const seg = (a: number[], b: number[], ca: Color, cb: Color) => {
+      pos.push(...a, ...b)
+      col.push(ca.r, ca.g, ca.b, cb.r, cb.g, cb.b)
+    }
+    const N = 28
+    const rim = (i: number) => {
+      const t = (i / N) * Math.PI * 2
+      return [Math.sin(t) * 0.12, 0.035, Math.cos(t) * 0.48]
+    }
+    const along = (i: number) => (Math.cos((i / N) * Math.PI * 2) + 1) / 2 // 1 bow … 0 stern
+    const c1 = new Color()
+    const c2 = new Color()
+    for (let i = 0; i < N; i++) {
+      c1.copy(TENTACLE_TIP).lerp(TENTACLE_ROOT, 0.35 + 0.65 * along(i))
+      c2.copy(TENTACLE_TIP).lerp(TENTACLE_ROOT, 0.35 + 0.65 * along(i + 1))
+      seg(rim(i), rim(i + 1), c1, c2)
+    }
+    seg([0, -0.045, 0.46], [0, -0.045, -0.46], TENTACLE_ROOT, TENTACLE_TIP) // keel
+    const geo = new BufferGeometry()
+    geo.setAttribute('position', new Float32BufferAttribute(pos, 3))
+    geo.setAttribute('color', new Float32BufferAttribute(col, 3))
+    return geo
+  }, [])
+  const paddleLine = useMemo(() => {
+    const geo = new BufferGeometry()
+    geo.setAttribute('position', new Float32BufferAttribute([-0.36, 0, 0, 0, 0, 0, 0, 0, 0, 0.36, 0, 0], 3))
+    const r = TENTACLE_ROOT
+    const t = TENTACLE_TIP
+    geo.setAttribute('color', new Float32BufferAttribute([t.r, t.g, t.b, r.r, r.g, r.b, r.r, r.g, r.b, t.r, t.g, t.b], 3))
+    return geo
+  }, [])
+  useEffect(() => () => (lines.dispose(), paddleLine.dispose()), [lines, paddleLine])
 
   // Be the player while the kayak is on the water: the plankton react to it
   useEffect(() => {
@@ -197,27 +208,34 @@ export function Kayak({ isWater, waterY, groundY, downhill, start }: Props) {
     camera.lookAt(camLook)
   })
 
-  // Parts: hull (long squashed ellipsoid), paddler (a small rounded body + head), paddle
-  const part = (scale: [number, number, number], position: [number, number, number] = [0, 0, 0]) => (
-    <group position={position}>
-      <mesh material={paint} scale={scale}>
-        <sphereGeometry args={[1, 20, 12]} />
-      </mesh>
-    </group>
+  // Parts, in the glow jellyfish's language: translucent additive shells (like its
+  // bell), a small bright core (like its heart), lines of light (like its tentacles)
+  const shell = (scale: [number, number, number], position: [number, number, number] = [0, 0, 0], opacity = 0.32) => (
+    <mesh position={position} scale={scale}>
+      <sphereGeometry args={[1, 20, 12]} />
+      <meshBasicMaterial color={BELL} transparent opacity={opacity} side={DoubleSide} blending={AdditiveBlending} depthWrite={false} toneMapped={false} />
+    </mesh>
   )
+  const lineMat = <lineBasicMaterial vertexColors transparent blending={AdditiveBlending} depthWrite={false} toneMapped={false} />
   return (
     <>
     <points ref={sparksRef} geometry={sparkGeometry} frustumCulled={false}>
       <pointsMaterial map={glow} vertexColors size={0.09} transparent depthWrite={false} blending={AdditiveBlending} toneMapped={false} />
     </points>
     <group ref={group}>
-      {part([0.12, 0.05, 0.48])}
-      {part([0.07, 0.11, 0.07], [0, 0.1, 0.04])}
-      {part([0.045, 0.045, 0.045], [0, 0.23, 0.04])}
+      {shell([0.12, 0.05, 0.48], [0, 0, 0], 0.22)}
+      <lineSegments geometry={lines}>{lineMat}</lineSegments>
+      {shell([0.07, 0.11, 0.07], [0, 0.1, 0.04])}
+      {shell([0.045, 0.045, 0.045], [0, 0.23, 0.04], 0.4)}
+      {/* the paddler's heart: a small core of light, like the jellyfish's */}
+      <mesh position={[0, 0.12, 0.04]}>
+        <sphereGeometry args={[0.018, 10, 8]} />
+        <meshBasicMaterial color={CORE} toneMapped={false} />
+      </mesh>
       <group ref={paddle} position={[0, 0.14, 0.02]}>
-        {part([0.36, 0.008, 0.008])}
-        {part([0.03, 0.005, 0.06], [0.36, 0, 0])}
-        {part([0.03, 0.005, 0.06], [-0.36, 0, 0])}
+        <lineSegments geometry={paddleLine}>{lineMat}</lineSegments>
+        {shell([0.03, 0.005, 0.06], [0.36, 0, 0], 0.5)}
+        {shell([0.03, 0.005, 0.06], [-0.36, 0, 0], 0.5)}
       </group>
     </group>
     </>

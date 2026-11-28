@@ -6,6 +6,7 @@ import { useWorld } from '../../store/useWorld'
 import { exposure } from '../atmosphere/moonLight'
 import { PALETTE, color } from '../../style/palette'
 import { createHeroMaterial, createOutlineMaterial } from './heroShader'
+import { BELL, CORE, TENTACLE_ROOT, TENTACLE_TIP } from './glowPalette'
 
 // ─────────────────────────────────────────────────────────────────────────────
 // The player's body: a procedural jellyfish
@@ -40,10 +41,7 @@ const POINTS = 16 // per tentacle
 const SEGMENT = 0.085 // distance between neighbouring points
 
 // Cosmos-board palette: ice-white bell core, electric-blue bell, sea-green tentacles
-const BELL = new Color(0.5, 1.2, 2.4)
-const CORE = new Color(2.2, 2.6, 2.8)
-const TENTACLE_ROOT = new Color(0.5, 1.8, 1.6)
-const TENTACLE_TIP = new Color(0.02, 0.15, 0.4)
+// (shared with the kayak, drawn in the same light: glowPalette.ts)
 // Painted style: the palette from src/style/palette.ts
 const RIBBON_ROOT = color(PALETTE.periwinkle)
 const RIBBON_MID = color(PALETTE.softViolet)
