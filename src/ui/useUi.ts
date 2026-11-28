@@ -10,6 +10,8 @@ import { create } from 'zustand'
 type UiState = {
   recording: boolean
   detailsOpen: boolean
+  adjustOpen: boolean // the parameter drawer (optional: closed by default)
+  setAdjustOpen: (v: boolean) => void
   take: number
   restartTake: () => void
   toggleRecording: () => void
@@ -19,6 +21,8 @@ type UiState = {
 export const useUi = create<UiState>((set) => ({
   recording: false,
   detailsOpen: false,
+  adjustOpen: false,
+  setAdjustOpen: (adjustOpen) => set({ adjustOpen }),
   take: 0,
   restartTake: () => set((s) => ({ take: s.take + 1 })),
   toggleRecording: () => set((s) => ({ recording: !s.recording })),

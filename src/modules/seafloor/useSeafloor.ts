@@ -3,6 +3,7 @@ import { useEffect, useMemo } from 'react'
 import { useControls } from 'leva'
 import { generateHeightmap, type HeightStyle, type NoiseType } from './heightmap'
 import { seafloor } from '../../systems/seafloor'
+import { useWorld } from '../../store/useWorld'
 import { bayTerrain, bayWater, bayY } from '../../systems/bayTerrain'
 import { erodeFully } from '../erosion/erosion'
 import { mulberry32 } from '../../lib/random'
@@ -86,7 +87,7 @@ export function useSeafloor(stage: SeafloorStage = 'raw') {
       value: 160, min: 32, max: 256, step: 16,
       hint: 'Vertices per side of the heightmap grid. More = finer detail, but slower to rebuild (resolution² samples × octaves).',
     },
-  }, { order: 5 })
+  }, { order: 5, collapsed: useWorld.getState().activeModuleId !== 'seafloor' })
 
   const view = useControls('View', {
     mode: {
@@ -95,7 +96,7 @@ export function useSeafloor(stage: SeafloorStage = 'raw') {
       options: ['3D relief', '2D map'],
       hint: 'Animate between the 2D map (heights as colours only) and the 3D terrain (heights pushed up). Same data, two views.',
     },
-  }, { order: 6 })
+  }, { order: 6, collapsed: useWorld.getState().activeModuleId !== 'seafloor' })
 
   // Regenerate the heightmap only when a generation parameter changes.
   // (depth and view don't need a rebuild: they only scale the finished mesh.)

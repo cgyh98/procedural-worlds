@@ -11,6 +11,7 @@ import { useDescent } from '../descent/useDescent'
 //   PageUp   / [   previous plate
 //   V              toggle the debug layer ("view the structure")
 //   H              toggle record mode (hide the panels for a clean shot)
+//   O              open / close the parameters (optional)
 //   R              restart the plate: camera, animations and its preset night (a retake)
 //   Enter          the journey: one level down (moon → bay → surface → below)
 //   Shift+Enter    one level up
@@ -33,6 +34,7 @@ export function usePresenterKeys(toggleDebug: () => void) {
       else if (e.code === 'PageUp' || e.code === 'BracketLeft') go(-1)
       else if (e.code === 'KeyV') toggleDebug()
       else if (e.code === 'KeyH') useUi.getState().toggleRecording()
+      else if (e.code === 'KeyO') useUi.getState().setAdjustOpen(!useUi.getState().adjustOpen)
       else if (e.code === 'KeyR') useUi.getState().restartTake()
       else if (e.code === 'Enter' || e.code === 'NumpadEnter') stepLevel(e.shiftKey ? -1 : 1)
       else if (e.code === 'KeyP') (useDescent.getState().autoplay ? stopJourney : playJourney)()

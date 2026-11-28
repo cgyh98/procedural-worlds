@@ -15,6 +15,7 @@
   position: relative;
   width: 100%;
   height: 100%;
+  overflow: hidden; /* the closed drawer waits off-screen: never let it widen the page */
 }
 
 /* ---- Tab bar: chapters │ plates of this chapter │ World ---- */
@@ -152,19 +153,91 @@
   --top: 64px; /* below the tab bar */
 }
 
-/* ---- Slider panel (leva) ---- */
-/* leva normally floats top-right; we render it with `fill` inside this box
-   so it sits below the tab bar instead of on top of it. */
+/* ---- Parameters: an optional drawer on the right ----
+   Closed: only a small "Adjust" button. Open: a header + the leva panel, from under
+   the tab bar down to the bottom, scrolling inside if a step has many folders. */
 .controls {
   position: absolute;
-  top: var(--top);
+  top: calc(var(--top) + 40px);
   right: var(--gap);
+  bottom: var(--gap);
   z-index: 10;
   width: var(--panel-w);
   max-width: calc(100% - 2 * var(--gap));
-  max-height: calc(100dvh - var(--top) - var(--gap)); /* long panels (World) scroll */
   overflow-y: auto;
   scrollbar-width: thin;
+  border-radius: 0 0 10px 10px;
+  transform: translateX(calc(100% + 2 * var(--gap)));
+  visibility: hidden;
+  transition: transform 0.35s ease, visibility 0s linear 0.35s;
+}
+.controls.open {
+  transform: none;
+  visibility: visible;
+  transition: transform 0.35s ease;
+}
+.adjust-open,
+.adjust-head {
+  position: absolute;
+  top: var(--top);
+  right: var(--gap);
+  z-index: 11;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 34px;
+  padding: 0 12px;
+  background: var(--ui-bg);
+  border: 1px solid var(--ui-border);
+  backdrop-filter: blur(6px);
+  color: var(--ui-text);
+  font: inherit;
+  font-size: 12px;
+}
+.adjust-open {
+  border-radius: 999px;
+  cursor: pointer;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  font-size: 11px;
+}
+.adjust-open:hover {
+  color: var(--ui-glow);
+}
+.adjust-icon {
+  color: var(--ui-glow);
+}
+.adjust-head {
+  box-sizing: border-box;
+  width: var(--panel-w);
+  justify-content: space-between;
+  border-radius: 10px 10px 0 0;
+  border-bottom: none;
+  color: #c4d6e4;
+}
+.adjust-kicker {
+  margin-right: 4px;
+  color: var(--ui-text-dim);
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.adjust-close {
+  border: none;
+  background: none;
+  color: var(--ui-text-dim);
+  font-size: 18px;
+  cursor: pointer;
+}
+.adjust-close:hover {
+  color: var(--ui-glow);
+}
+/* While the drawer is closed, the timeline can use the full width */
+.app:not(.adjusting) {
+  --panel-w-lane: 0px;
+}
+.app.adjusting {
+  --panel-w-lane: var(--panel-w);
 }
 
 /* ---- Concept card: the plate's caption ---- */
@@ -352,13 +425,13 @@
 /* ---- Narrower screens ---- */
 @media (max-width: 1100px) {
   .concept-card {
-    top: var(--top);
+    top: calc(var(--top) + 46px); /* under the scale rail */
     bottom: auto;
     width: min(var(--card-w), calc(100% - var(--panel-w) - 3 * var(--gap)));
     max-height: calc(100dvh - var(--top) - 190px); /* stop above the timeline */
   }
   .controls {
-    max-height: calc(100dvh - var(--top) - 190px);
+    bottom: 170px; /* narrow screens: the timeline spans the width, the drawer stops above it */
   }
 }
 

@@ -17,6 +17,7 @@ import { usePresenterKeys } from './ui/usePresenterKeys'
 import { JourneyDriver } from './descent/JourneyDriver'
 import { JourneyOverlay } from './descent/JourneyOverlay'
 import { ControlHint } from './ui/ControlHint'
+import { AdjustDrawer } from './ui/AdjustDrawer'
 import { useDescent } from './descent/useDescent'
 import './ui/ui.css'
 
@@ -53,6 +54,7 @@ function App() {
   const toggleDebug = useCallback(() => setScene({ debug: !debugRef.current }), [setScene])
   usePresenterKeys(toggleDebug)
   const recording = useUi((s) => s.recording)
+  const adjustOpen = useUi((s) => s.adjustOpen)
   const take = useUi((s) => s.take)
   const descending = useDescent((s) => s.phase) !== 'idle'
 
@@ -84,7 +86,7 @@ function App() {
   }, { collapsed: true, order: 11 })
 
   return (
-    <div className={recording ? 'app recording' : 'app'}>
+    <div className={['app', recording && 'recording', adjustOpen && 'adjusting'].filter(Boolean).join(' ')}>
       <TabBar activeId={activeModule.id} />
 
       {/* <Canvas> creates the three.js renderer, scene and camera for us,
@@ -118,8 +120,11 @@ function App() {
         </EffectComposer>
       </Canvas>
 
-      <div className="controls">
-        <Leva fill />
+      {/* Parameters are optional: a drawer you open when you want to adjust (button or O).
+          Leva stays mounted while closed, so every slider keeps its value. */}
+      <AdjustDrawer title={activeModule.title} />
+      <div className={adjustOpen ? 'controls open' : 'controls'} aria-hidden={!adjustOpen}>
+        <Leva fill titleBar={false} />
       </div>
 
       {Overlay && <Overlay />}

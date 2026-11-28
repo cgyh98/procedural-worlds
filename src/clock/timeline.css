@@ -4,7 +4,7 @@
   position: absolute;
   /* Its lane: between the concept card (left) and the slider panel (right), see ui.css */
   left: calc(var(--card-w) + 2 * var(--gap));
-  right: calc(var(--panel-w) + 2 * var(--gap));
+  right: calc(var(--panel-w-lane, var(--panel-w)) + 2 * var(--gap));
   bottom: var(--gap);
   z-index: 10;
   display: flex;

@@ -5,7 +5,7 @@
   top: var(--top);
   bottom: 200px; /* clears the timeline, with the score open */
   left: calc(var(--card-w) + 2 * var(--gap));
-  right: calc(var(--panel-w) + 2 * var(--gap));
+  right: calc(var(--panel-w-lane, var(--panel-w)) + 2 * var(--gap));
   z-index: 9;
   overflow-y: auto;
   padding: 16px 20px;
