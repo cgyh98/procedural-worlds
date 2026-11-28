@@ -14,6 +14,8 @@
 - [[2026-11-15]]: back to the atlas: game removed, jellyfish with a painted style
 - [[2026-11-16]]: plan review, the moon clock (timeline + score)
 - [[2026-11-25]]: tides; atlas chapters, record mode and presets for the video
+- [[2026-11-26]]: the descent, level by level (moon → bay → water)
+- [[2026-11-28]]: feedback: back to the first-iteration dive and bay; plan for four levels and a kayak
 
 ## Concepts
 - [[moon-clock]]: one clock in nights drives the moon phase; timeline + score (the moon conducts, step 1)
@@ -45,13 +47,15 @@
 - [[firebase-hosting-setup]] (accepted): personal Firebase project, live at https://bioluminescent-ocean.web.app
 - [[remove-scene-shell]] (accepted): Scene shell tab removed; modules 1–3 are the atlas itself
 - [[atlas-chapters]] (accepted, chapters superseded): two-level tab bar, presenter keys, record mode, presets
-- [[one-place-and-the-descent]] (accepted): every step after the bay happens in the bay (bathymetric exaggeration); Enter = the Powers of Ten descent from the planet into the water
+- [[journey-levels]] (accepted): four levels (moon · bay · surface · below) on a scale rail, you choose when to move, soft moves, play-the-journey; the kayak at the surface
+- [[one-place-and-the-descent]] (superseded by journey-levels): every step after the bay happens in the bay (bathymetric exaggeration); Enter = the Powers of Ten descent from the planet into the water
 - [[atlas-story-chapters]] (accepted): one phenomenon from the moon down; chapters as questions, labs as numbered steps, museum labels, syllabus index
 
 ## Open questions
 See "Open questions" in `CLAUDE.md`.
 
 ## Claude write-ups
+- [[descent-feedback-plan]]: four levels (moon · bay · surface · below), each at its best quality, you choose when to change scale; kayak as the surface connector
 - [[atlas-structure-brainstorm]]: one phenomenon from the moon to the seafloor; descent spine, chapters as questions, merges, format
 - [[moon-conducts-plan]]: plan for the final: one clock, the moon drives tides, migration, clouds, fireworms
 - [[final-atlas-routes]]: brainstorm of routes for the final as an atlas (layers, planet, bestiary, moon cycle, saved worlds)

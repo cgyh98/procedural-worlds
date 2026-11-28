@@ -10,8 +10,8 @@ import { classify, HABITATS, ZONES, type Classifier } from './classify'
 import { floodFromEdges, labelComponents, type Connectivity } from './floodFill'
 import { hash3 } from '../voxels/voxelMesh'
 import { clock as worldClock } from '../../clock/clock'
-import { bayTerrain, bayWater } from '../../systems/bayTerrain'
-import { erodeFully, DEFAULT_FLOWS } from '../erosion/erosion'
+import { bayWater } from '../../systems/bayTerrain'
+import { erodeFully } from '../erosion/erosion'
 import { mulberry32 } from '../../lib/random'
 import { BayPlankton } from './BayPlankton'
 
@@ -22,23 +22,22 @@ const BAY_GLOW = new Color(0.4, 2.2, 1.3)
 
 export function BiomesScene({ debug }: ModuleSceneProps) {
   const seafloor = useSeafloor('raw') // step 3 erodes/floods it itself (raw ↔ eroded dropdown)
-  const { heights: rawHeights, resolution: n, size, depth, is2D, key } = seafloor
+  const { heights: rawHeights, resolution: n, size, depth, is2D } = seafloor
 
   // ── The bay pipeline: which terrain this step floods ──
-  const source = useControls('Terrain (from steps 1–2)', {
-    terrain: {
-      value: 'eroded',
-      options: { 'Eroded (step 2)': 'eroded', 'Raw noise (step 1)': 'raw' },
-      hint: 'The bay is built in steps: noise terrain (step 1) → erosion carves channels (step 2) → this step floods it. Eroded uses the terrain the Erosion step carved (or carves it here with the default settings if you skipped that step). Raw floods the uncarved noise: compare how erosion opens channels and changes which bays stay enclosed.',
+  const source = useControls('Terrain', {
+    erosion: {
+      label: 'erosion (k flows)',
+      value: 0, min: 0, max: 20, step: 1,
+      hint: 'How much the sediment flows of step 2 carve the terrain before it floods (thousands of droplets; 0 = the raw noise terrain). A little erosion notches the rims into narrow mouths; a lot carves an outlet for every basin and the lagoons drain away. Together with the tide level, this decides which lagoons exist and trap the glow.',
     },
   })
   const { heights, terrainNote } = useMemo(() => {
-    if (source.terrain === 'raw') return { heights: rawHeights, terrainNote: 'raw noise (step 1)' }
-    if (bayTerrain.key === key && bayTerrain.heights && bayTerrain.flows > 0)
-      return { heights: bayTerrain.heights.slice(), terrainNote: `eroded in step 2 (${bayTerrain.flows.toLocaleString()} flows)` }
-    // Erosion step not run for this terrain: carve it here, same settings and seed as its first run
-    return { heights: erodeFully(rawHeights, n, mulberry32(12345)), terrainNote: `eroded here (${DEFAULT_FLOWS.toLocaleString()} flows, default settings)` }
-  }, [source.terrain, rawHeights, key, n])
+    if (source.erosion === 0) return { heights: rawHeights, terrainNote: 'raw noise (step 1)' }
+    // Same erosion as step 2 (its defaults and seed), run here in one go
+    const flows = source.erosion * 1000
+    return { heights: erodeFully(rawHeights, n, mulberry32(12345), flows), terrainNote: `eroded: ${flows.toLocaleString()} flows` }
+  }, [source.erosion, rawHeights, n])
   const sampler = useMemo(() => createSampler(heights, n, size, depth), [heights, n, size, depth])
 
   const currents = useControls('Currents through the mouth', {
@@ -69,7 +68,7 @@ export function BiomesScene({ debug }: ModuleSceneProps) {
     },
     level: {
       label: 'mean level',
-      value: -0.25, min: -1, max: 1, step: 0.01,
+      value: -0.2, min: -1, max: 1, step: 0.01,
       hint: 'The water surface (−1 = deepest point, 1 = highest ridge). Ground above it becomes islands. With "follow clock" on, this is the middle the tide swings around. Lower water: bays close off from the ocean.',
     },
     range: {
@@ -141,7 +140,7 @@ export function BiomesScene({ debug }: ModuleSceneProps) {
   }, [n, heights, level, tide.connectivity, flood, biomes, palette.length])
 
   const [, setStats] = useControls('Biome stats', () => ({
-    terrain: { value: '—', editable: false, hint: 'Which terrain this step floods (see Terrain, steps 1–2).' },
+    terrain: { value: '—', editable: false, hint: 'Which terrain this step floods (the erosion slider).' },
     water: { value: '—', editable: false, hint: 'Islands and enclosed bays at the current tide (counted by flood-fill labeling).' },
     regions: { value: '—', editable: false, hint: 'How many separate connected patches of each biome there are.' },
   }))

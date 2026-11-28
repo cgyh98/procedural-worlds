@@ -14,8 +14,9 @@ import { useUi } from './ui/useUi'
 import { useClock } from './clock/useClock'
 import { clock } from './clock/clock'
 import { usePresenterKeys } from './ui/usePresenterKeys'
-import { DescentDriver } from './descent/DescentDriver'
-import { DescentOverlay } from './descent/DescentOverlay'
+import { JourneyDriver } from './descent/JourneyDriver'
+import { JourneyOverlay } from './descent/JourneyOverlay'
+import { ControlHint } from './ui/ControlHint'
 import { useDescent } from './descent/useDescent'
 import './ui/ui.css'
 
@@ -101,8 +102,8 @@ function App() {
         <Scene key={`scene-${activeModule.id}-${take}`} debug={debug} />
         {/* The clock: advances time in nights and writes the global moon phase (the moon conducts). */}
         <ClockDriver />
-        {/* The descent (Enter): moves the camera from the planet into the bay */}
-        <DescentDriver />
+        {/* The journey: soft camera moves between the four levels (moon · bay · surface · below) */}
+        <JourneyDriver />
 
         {/* Drag to orbit, scroll to zoom, unless the tab drives the camera itself (the player). */}
         {/* Keyed by tab so its orbit target resets to the origin on every switch. */}
@@ -121,7 +122,8 @@ function App() {
       </div>
 
       {Overlay && <Overlay />}
-      <DescentOverlay />
+      <JourneyOverlay />
+      {activeModule.controlsCamera && <ControlHint key={`hint-${activeModule.id}-${take}`} kayak={activeModule.id === 'surface'} />}
       <ConceptCard key={activeModule.id} module={activeModule} debug={debug} />
       <Timeline debug={debug} />
     </div>
@@ -132,7 +134,7 @@ function App() {
 // where the phase belongs to the sliders).
 function applyPreset(night: number | undefined) {
   if (night === undefined || useClock.getState().mode !== 'clock') return
-  if (useDescent.getState().phase !== 'idle') return // the descent keeps its own night
+  if (useDescent.getState().autoplay) return // the automatic journey keeps its own night
   clock.t = night
 }
 

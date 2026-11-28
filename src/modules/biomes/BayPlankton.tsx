@@ -4,6 +4,8 @@ import { AdditiveBlending, BufferGeometry, Color, Float32BufferAttribute, LineSe
 import { createGlowTexture } from '../../lib/glowTexture'
 import { mulberry32 } from '../../lib/random'
 import { clock } from '../../clock/clock'
+import { decayFactor, disturbance } from '../../systems/excitation'
+import { player } from '../../systems/player'
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Plankton carried through the bay's mouth by the tide (why bays glow).
@@ -24,6 +26,7 @@ import { clock } from '../../clock/clock'
 
 const OPEN = new Color(0.12, 0.3, 1.1) // plankton in the open, connected water: dim blue
 const TRAPPED = new Color(0.45, 2.2, 1.4) // plankton in enclosed water: the bay glow
+const STIRRED = new Color(0.6, 1.9, 2.4) // a flash when stirred (blue-white)
 const ARROW_STEP = 6 // debug arrows: one every 6 cells
 
 type Props = {
@@ -35,9 +38,12 @@ type Props = {
   count: number
   speed: number
   debug: boolean
+  excite?: boolean // react to the player (the kayak) with the shared excitation rule
+  layer?: number // how deep under the surface they spread (world units)
+  pointSize?: number // point size
 }
 
-export function BayPlankton({ n, size, y, water, dist, count, speed, debug }: Props) {
+export function BayPlankton({ n, size, y, water, dist, count, speed, debug, excite = false, layer = 0.9, pointSize = 0.45 }: Props) {
   const pointsRef = useRef<Points>(null)
   const arrowsRef = useRef<LineSegments>(null)
   const cell = size / (n - 1)
@@ -71,7 +77,7 @@ export function BayPlankton({ n, size, y, water, dist, count, speed, debug }: Pr
   // 2. The plankton: positions in the plane of the water, seeded. Kept in a ref (not a
   //    memo) because the frame loop changes them every frame; re-seeded when the count
   //    or map size changes.
-  const state = useRef<{ count: number; size: number; pos: Float32Array; glow: Float32Array; rand: () => number; depth: Float32Array } | null>(null)
+  const state = useRef<{ count: number; size: number; pos: Float32Array; glow: Float32Array; rand: () => number; depth: Float32Array; exc: Float32Array } | null>(null)
   const plankton = () => {
     if (!state.current || state.current.count !== count || state.current.size !== size) {
       const rand = mulberry32(31)
@@ -82,8 +88,8 @@ export function BayPlankton({ n, size, y, water, dist, count, speed, debug }: Pr
       }
       // each plankton floats at its own depth just under the surface (a layer, not a sheet)
       const depth = new Float32Array(count)
-      for (let p = 0; p < count; p++) depth[p] = rand() * rand() * 0.9
-      state.current = { count, size, pos, glow: new Float32Array(count), rand, depth }
+      for (let p = 0; p < count; p++) depth[p] = rand() * rand() * layer
+      state.current = { count, size, pos, glow: new Float32Array(count), rand, depth, exc: new Float32Array(count) }
     }
     return state.current
   }
@@ -117,7 +123,8 @@ export function BayPlankton({ n, size, y, water, dist, count, speed, debug }: Pr
     const pts = pointsRef.current
     if (!pts) return
     const dt = Math.min(delta, 0.05)
-    const { pos, glow, rand, depth } = plankton()
+    const { pos, glow, rand, depth, exc } = plankton()
+    const keep = decayFactor(0.8, dt)
     const flow = clock.tideFlow * speed // + in, − out
     const surfaceY = typeof y === 'function' ? y() : y
     const drift = 0.35 // random wander, in world units per second
@@ -170,9 +177,15 @@ export function BayPlankton({ n, size, y, water, dist, count, speed, debug }: Pr
       out[p * 3] = x
       out[p * 3 + 1] = surfaceY - depth[p]
       out[p * 3 + 2] = z
-      col[p * 3] = (OPEN.r + (TRAPPED.r - OPEN.r) * g) * fadeEdge
-      col[p * 3 + 1] = (OPEN.g + (TRAPPED.g - OPEN.g) * g) * fadeEdge
-      col[p * 3 + 2] = (OPEN.b + (TRAPPED.b - OPEN.b) * g) * fadeEdge
+      // Stirred by the player (the kayak's strokes): the one excitation rule
+      let e = 0
+      if (excite) {
+        e = Math.min((exc[p] + disturbance(x - player.position.x, surfaceY - depth[p] - player.position.y, z - player.position.z) * dt * 2) * keep, 2.5)
+        exc[p] = e
+      }
+      col[p * 3] = ((OPEN.r + (TRAPPED.r - OPEN.r) * g) * (excite ? 0.35 : 1) + STIRRED.r * e) * fadeEdge
+      col[p * 3 + 1] = ((OPEN.g + (TRAPPED.g - OPEN.g) * g) * (excite ? 0.35 : 1) + STIRRED.g * e) * fadeEdge
+      col[p * 3 + 2] = ((OPEN.b + (TRAPPED.b - OPEN.b) * g) * (excite ? 0.35 : 1) + STIRRED.b * e) * fadeEdge
     }
     posAttr.needsUpdate = true
     colAttr.needsUpdate = true
@@ -200,7 +213,7 @@ export function BayPlankton({ n, size, y, water, dist, count, speed, debug }: Pr
   return (
     <>
       <points ref={pointsRef} geometry={geometry} frustumCulled={false}>
-        <pointsMaterial map={texture} vertexColors size={0.45} transparent depthWrite={false} blending={AdditiveBlending} toneMapped={false} />
+        <pointsMaterial map={texture} vertexColors size={pointSize} transparent depthWrite={false} blending={AdditiveBlending} toneMapped={false} />
       </points>
       {debug && (
         <lineSegments ref={arrowsRef} geometry={arrowGeometry} frustumCulled={false}>

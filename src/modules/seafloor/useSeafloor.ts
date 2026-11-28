@@ -20,9 +20,9 @@ export type SeafloorSampler = {
 
 // Which version of the terrain a step wants:
 //   'raw'  the noise terrain itself (the bay chapter's steps, which build the bay)
-//   'bay'  the finished bay: eroded, with the dive's vertical scale (bathymetric
-//          exaggeration, systems/bayTerrain.ts). Every step after the bay chapter
-//          happens here, so the atlas is one place.
+//   'bay'  the finished bay: eroded, with a dive-scale vertical exaggeration
+//          (systems/bayTerrain.ts). Tried on 2026-11-25 for the dive; reverted on
+//          11-28 (shallow, cramped swimming), kept for reference. Default: 'raw'.
 export type SeafloorStage = 'raw' | 'bay'
 
 // The eroded terrain: the Erosion step's result if it carved this terrain, otherwise
@@ -41,7 +41,7 @@ function erodedTerrain(key: string, raw: Float32Array, n: number) {
 // The seafloor's sliders + generated heightmap, as a reusable hook.
 // The Seafloor tab uses it to draw the terrain; other tabs (Distributions…) use it to
 // get the same terrain *and* a sampler to place things on it.
-export function useSeafloor(stage: SeafloorStage = 'bay') {
+export function useSeafloor(stage: SeafloorStage = 'raw') {
   const map = useControls('Seafloor map', {
     noise: {
       value: 'simplex' as NoiseType,

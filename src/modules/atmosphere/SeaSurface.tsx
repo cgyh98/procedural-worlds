@@ -123,10 +123,10 @@ export function SeaSurface() {
             float alpha = 1.0;
             if (uAbove > 0.5) {
               float fresnel = pow(1.0 - abs(view.y), 3.0);
-              // glints only where the ripples line up (two crest patterns multiplied), not in stripes
-              float crest2 = pow(max(0.0, 0.5 + 0.5 * sin(dot(vWorld.xz, vec2(-1.3, 2.9)) + uTime * 1.6 + slope.y * 20.0)), 10.0);
-              col = mix(uMirror * 0.6, uSky, fresnel * 0.6) + vec3(0.85, 0.95, 1.0) * crest * crest2 * uMoon * 0.8;
-              alpha = 0.45 + 0.4 * fresnel;
+              // the translucent blue of the bay map (Tides & flood fill), with a moonlit rim
+              vec3 mapBlue = vec3(0.13, 0.36, 0.66);
+              col = mix(mapBlue, uSky * 1.6, fresnel * 0.5);
+              alpha = 0.42 + 0.35 * fresnel;
             }
 
             // Fog, done by hand (same formula as three.js FogExp2): far water melts away

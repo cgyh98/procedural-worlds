@@ -2,7 +2,8 @@ import { useEffect } from 'react'
 import { stepModule } from '../modules/registry'
 import { useWorld } from '../store/useWorld'
 import { useUi } from './useUi'
-import { startDescent } from '../descent/startDescent'
+import { playJourney, stepLevel, stopJourney } from '../descent/journey'
+import { useDescent } from '../descent/useDescent'
 
 // Keys for presenting and recording. Chosen so they never clash with the dive
 // (W A S D, E Q, Space, Shift and the arrows steer the jellyfish):
@@ -11,12 +12,15 @@ import { startDescent } from '../descent/startDescent'
 //   V              toggle the debug layer ("view the structure")
 //   H              toggle record mode (hide the panels for a clean shot)
 //   R              restart the plate: camera, animations and its preset night (a retake)
-//   Enter          the descent: from the planet down into the bay (Powers of Ten)
+//   Enter          the journey: one level down (moon → bay → surface → below)
+//   Shift+Enter    one level up
+//   P              play the whole journey on its own (for the video); again to stop
+//   Esc            stop the journey
 // Ignored while typing in a field or using a dropdown or slider.
 export function usePresenterKeys(toggleDebug: () => void) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.metaKey || e.ctrlKey || e.altKey) return // leave browser shortcuts alone
+      if (e.metaKey || e.ctrlKey || e.altKey) return // leave browser shortcuts alone (Shift is ours: Shift+Enter)
       const el = e.target as HTMLElement | null
       if (el && (el.isContentEditable || ['INPUT', 'SELECT', 'TEXTAREA'].includes(el.tagName))) return
 
@@ -30,7 +34,9 @@ export function usePresenterKeys(toggleDebug: () => void) {
       else if (e.code === 'KeyV') toggleDebug()
       else if (e.code === 'KeyH') useUi.getState().toggleRecording()
       else if (e.code === 'KeyR') useUi.getState().restartTake()
-      else if (e.code === 'Enter' || e.code === 'NumpadEnter') startDescent()
+      else if (e.code === 'Enter' || e.code === 'NumpadEnter') stepLevel(e.shiftKey ? -1 : 1)
+      else if (e.code === 'KeyP') (useDescent.getState().autoplay ? stopJourney : playJourney)()
+      else if (e.code === 'Escape') stopJourney()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)

@@ -20,7 +20,7 @@ export const bayTerrain: { key: string; heights: Float32Array | null; flows: num
 }
 
 export const bayWater = {
-  mean: -0.25, // mean sea level, normalized height (−1 trench … 1 ridge)
+  mean: -0.2, // mean sea level, normalized height (−1 trench … 1 ridge)
   range: 0.12, // the tide moves the level ± this much at a spring tide
 }
 

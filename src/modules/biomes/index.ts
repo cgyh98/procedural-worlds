@@ -1,6 +1,5 @@
 import type { WorldModule } from '../types'
 import { BiomesScene } from './Scene'
-import { BayGlowWorld } from './BayGlowWorld'
 
 // Biomes and flood fill (class module 11).
 export const biomesModule: WorldModule = {
@@ -22,9 +21,6 @@ export const biomesModule: WorldModule = {
     'mouths. The colours under the water are habitats from simple rules (depth + slope + a Worley vent field). ' +
     'Debug colours every connected region and draws the current as arrows.',
   Scene: BiomesScene,
-  // In the World: the same flood fill and tide-borne plankton, in the bay you swim in
-  WorldLayer: BayGlowWorld,
-  inWorld: true,
   camera: [0, 34, 16], // high and steep: reads like a map, islands and bays visible
   night: 0.5, // preset: new moon, midnight: spring LOW tide, the bays are enclosed and glow; the water then rises and opens them
 }

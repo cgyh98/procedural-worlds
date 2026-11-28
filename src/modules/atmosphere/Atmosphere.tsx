@@ -7,10 +7,10 @@ import { deepColor, surfaceColor } from './moonLight'
 import { GodRays } from './GodRays'
 import { Bubbles } from './Bubbles'
 import { RevealLight } from './RevealLight'
-import { SeaSurface } from './SeaSurface'
 import { useClock } from '../../clock/useClock'
 import { night } from '../../systems/night'
 import { caves } from '../../systems/caves'
+import { sea } from '../../systems/sea'
 
 // ─────────────────────────────────────────────────────────────────────────────
 // The painted ocean around the dive: a gradient sky-dome under water, fog that takes
@@ -108,13 +108,21 @@ export function Atmosphere() {
     }
   }, [scene])
 
-  useFrame(() => {
+  const aerial = useRef(0)
+  useFrame((_, delta) => {
+    const dt = Math.min(delta, 0.05)
     const moon = useWorld.getState().moonPhase
     // Resting light: (1 − darkness) at new moon, 1 at full moon. moon² instead of moon:
     // a thin moon barely lights the sea; the light really arrives near full moon.
     // Inside the cave (rock above you) the moonlight can't reach: the resting light fades
     // almost to nothing, so the only light is what you and the cave life make.
-    const light = (1 - controls.darkness * (1 - moon * moon)) * (1 - 0.85 * caves.covered)
+    let light = (1 - controls.darkness * (1 - moon * moon)) * (1 - 0.85 * caves.covered)
+    // From the AIR (the descent's aerial view) the bay is seen in moonlight, like a map:
+    // the resting light is lifted while the camera is above the water and eases back
+    // as it goes under, where the dark (and your glow) take over again.
+    const target = camera.position.y > sea.surfaceY ? 1 : 0
+    aerial.current += (target - aerial.current) * (1 - Math.exp(-2 * dt))
+    light = Math.max(light, 0.75 * aerial.current)
     night.light = light
     surfaceColor(moon, tmpSurface)
     deepColor(moon, tmpDeep)
@@ -138,7 +146,6 @@ export function Atmosphere() {
       <mesh ref={domeRef} material={material} renderOrder={-1} frustumCulled={false}>
         <sphereGeometry args={[90, 32, 16]} />
       </mesh>
-      <SeaSurface />
       <RevealLight strength={controls.reveal} />
       <GodRays strength={controls.rays} />
       <Bubbles amount={controls.bubbles} />

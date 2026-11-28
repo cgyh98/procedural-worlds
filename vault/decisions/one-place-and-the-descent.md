@@ -33,3 +33,15 @@ The descent makes the atlas's order a single visible movement: the planet the mo
 The map's square edge shows from high above (terrain + caustics); the planet looks faceted at the last moment of its zoom; the islands are dark; the scale numbers are nominal.
 
 Related: [[atlas-story-chapters]], [[biomes-and-flood-fill]], [[caves-and-flashlight-fish]], [[tides]]
+
+## Update 2026-11-26: the descent, level by level
+Feedback after trying it: the first version felt odd (a fast exponential fall, a black cut, numbers). Rebuilt as **three levels, taken slowly**, with holds:
+1. **The moon:** beside the moon with the planet behind it (hold) → glide back to frame the planet → a gentle push-in and a fade.
+2. **The bay:** fade in high above the bay → settle into an **aerial view like the Tides & flood fill map** (islands, translucent blue water, the glowing lagoon) → hold with a slow drift.
+3. **The water:** glide down to the water near the jellyfish → slowly through the surface → hold behind it → control returns.
+
+- A list of **shots** (`DescentDriver.tsx`): each says its scene, length, level, caption and the camera's END pose; the camera glides from wherever it was with an ease-in-out curve, so moves start and stop gently. ~35 s in all.
+- The overlay shows the **level indicator** (The moon · The bay · The water) and a caption. No square, no 10ⁿ.
+- **Enter** during the descent skips to the next level, **Esc** stops it.
+- The **clock is held still** during the descent at night 4, 02:10 (13 % lit, the night's lowest tide −0.76): the lagoons are cut off and glow, the flashlight fish are out; the clock resumes afterwards. Repeatable takes.
+- **From the air** the landscape is moonlit (the resting light is lifted while the camera is above the water, eased back as it goes under) and the water is the translucent blue of the bay map (no glints from that height: they read as noise).

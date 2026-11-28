@@ -17,7 +17,7 @@ export function TabBar({ activeId }: { activeId: string }) {
 
   return (
     <nav className="tabbar" aria-label="Atlas chapters and steps">
-      <span className="tabbar-logo" title="You are the disturbance. Keys: PageDown / PageUp (or ] / [) next / previous step · V debug layer · H record mode · R restart the step">
+      <span className="tabbar-logo" title="You are the disturbance. Keys: Enter / Shift+Enter next / previous level · P play the journey · PageDown / PageUp (or ] / [) next / previous step · V debug layer · H record mode · R restart the step">
         ☾
       </span>
 

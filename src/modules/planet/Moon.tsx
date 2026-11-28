@@ -3,7 +3,7 @@ import { useFrame } from '@react-three/fiber'
 import { Color, Group, IcosahedronGeometry, Vector3 } from 'three'
 import { createPerlin3D } from '../../lib/noise'
 import { useWorld } from '../../store/useWorld'
-import { SUN_DIR } from './sun'
+import { SUN_DIR, moonWorld } from './sun'
 import { useClock } from '../../clock/useClock'
 import { clock, isWaxing, orbitAngleFromT } from '../../clock/clock'
 
@@ -55,6 +55,7 @@ export function Moon({ speed, visible, onPhase }: { speed: number; visible: bool
     // A slightly tilted circular orbit
     g.position.set(Math.cos(angle.current) * ORBIT, Math.sin(angle.current) * ORBIT * 0.18, Math.sin(angle.current) * ORBIT)
     g.rotation.y = -angle.current // keeps the same face towards the planet (tidal locking)
+    g.getWorldPosition(moonWorld)
 
     moonDir.copy(g.position).normalize()
     const phase = clockMode ? clock.phase : (1 - moonDir.dot(SUN_DIR)) / 2

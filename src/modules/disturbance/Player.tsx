@@ -17,6 +17,9 @@ const BODY_CLEARANCE = 0.9 // the player's centre stays this far above the groun
 const CAMERA_CLEARANCE = 0.6 // the camera never dips closer than this to the ground
 const SURFACE_CLEARANCE = 0.8 // the player's centre stays this far below the sea surface
 const CAMERA_SURFACE_CLEARANCE = 0.25 // the camera stays under the water too
+// Below the sea there is no visible surface (the focus is the water around you), so
+// an invisible ceiling keeps you in the water column instead.
+const CEILING = 7
 
 // Scratch vectors, reused every frame so the loop never allocates.
 // Module-level is fine: there is only ever one player.
@@ -142,7 +145,7 @@ export function Player() {
 
     // ── The sea surface (moves with the tide) ──
     // sea.surfaceY is Infinity when there is no surface, so this never triggers then.
-    const maxY = sea.surfaceY - SURFACE_CLEARANCE
+    const maxY = sea.surfaceY === Infinity ? CEILING : sea.surfaceY - SURFACE_CLEARANCE
     if (player.position.y > maxY) {
       player.position.y = maxY
       if (player.velocity.y > 0) player.velocity.y = 0
@@ -196,7 +199,7 @@ export function Player() {
       const camMin = ground.worldY(camera.position.x, camera.position.z) + CAMERA_CLEARANCE
       if (camera.position.y < camMin) camera.position.y = camMin
     }
-    camera.position.y = Math.min(camera.position.y, sea.surfaceY - CAMERA_SURFACE_CLEARANCE)
+    camera.position.y = Math.min(camera.position.y, sea.surfaceY === Infinity ? CEILING + 2 : sea.surfaceY - CAMERA_SURFACE_CLEARANCE)
     // Inside the cave the camera comes in closer instead of sitting in the rock
     clampCameraToCave(player.position, camera.position)
     camera.lookAt(player.position)

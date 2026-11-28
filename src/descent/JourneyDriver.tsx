@@ -1,0 +1,161 @@
+import { useRef } from 'react'
+import { useFrame } from '@react-three/fiber'
+import { Vector3 } from 'three'
+import { useWorld } from '../store/useWorld'
+import { useDescent, descentView, descentControl, levelOf, LEVELS } from './useDescent'
+import { player } from '../systems/player'
+import { moonWorld } from '../modules/planet/sun'
+import { goToLevel, stopJourney } from './journey'
+import { KAYAK_CAM_BACK, KAYAK_CAM_UP } from '../modules/surface/Kayak'
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Moves the camera between the four levels when you ask (and, in "play the journey",
+// on its own). One move has three stages:
+//   exit   the camera glides towards the next scale (in if going down, out if going
+//          up) while the view fades to dark
+//   wait   the next level's step mounts (and its kayak / jellyfish exists)
+//   enter  the camera appears at a start pose (above if you came down, closer/below
+//          if you came up) and glides to the level's home view while fading in;
+//          then the level's own controls take over (orbit, kayak, jellyfish)
+// Glides use an ease-in-out curve: slow start, slow stop.
+// ─────────────────────────────────────────────────────────────────────────────
+
+type Pose = { pos: Vector3; look: Vector3 }
+const v = (x: number, y: number, z: number) => new Vector3(x, y, z)
+const ease = (t: number) => t * t * (3 - 2 * t)
+const EXIT_SECONDS = 1.6
+const ENTER_SECONDS = 2.8
+const HOLD_SECONDS = 7 // autoplay: how long each level is shown
+
+// The direction the kayak / jellyfish faces (heading 0 = −z)
+const facing = () => v(-Math.sin(player.heading), 0, -Math.cos(player.heading))
+
+// Each level's home view (where the camera ends) and where it starts when you arrive
+// going down (dir = 1) or up (dir = −1).
+function homePose(level: number): Pose {
+  const you = player.position.clone()
+  switch (level) {
+    case 0: {
+      // beyond the moon, looking at the planet: the moon large in front, the planet behind
+      const out = moonWorld.clone().normalize()
+      return { pos: moonWorld.clone().addScaledVector(out, 7).add(v(0, 2.5, 0)), look: v(0, 0, 0) }
+    }
+    case 1:
+      return { pos: v(0, 34, 16), look: v(0, 0, 0) } // the flood-fill map view
+    case 2:
+      return { pos: you.clone().addScaledVector(facing(), -KAYAK_CAM_BACK).add(v(0, KAYAK_CAM_UP, 0)), look: you.clone().add(v(0, 0.15, 0)) } // the kayak's follow view
+    default:
+      return { pos: you.clone().addScaledVector(facing(), -4.5).add(v(0, 1.8, 0)), look: you } // the jellyfish's follow view
+  }
+}
+function startPose(level: number, dir: number): Pose {
+  const home = homePose(level)
+  const away = home.pos.clone().sub(home.look)
+  if (level === 2 && dir < 0) return { pos: home.look.clone().add(v(0, -1.6, 2.2)), look: home.look } // rising from below the water
+  if (level >= 2 && dir > 0) return { pos: home.look.clone().add(v(1, 9, 5)), look: home.look } // from high above
+  return dir > 0
+    ? { pos: home.look.clone().addScaledVector(away, 1.8), look: home.look } // further out, then in
+    : { pos: home.look.clone().addScaledVector(away, 0.45), look: home.look } // closer in, then out
+}
+
+export function JourneyDriver() {
+  const stage = useRef<'idle' | 'exit' | 'wait' | 'enter'>('idle')
+  const t0 = useRef(0)
+  const from = useRef<Pose>({ pos: new Vector3(), look: new Vector3() })
+  const to = useRef<Pose>({ pos: new Vector3(), look: new Vector3() })
+  const dir = useRef(1)
+  const target = useRef(0)
+  const arrivedAt = useRef(-1) // autoplay: when the current level was reached
+  const look = useRef(new Vector3())
+
+  useFrame(({ camera, clock }) => {
+    const now = clock.elapsedTime
+    const { phase, setPhase, autoplay } = useDescent.getState()
+    const activeId = useWorld.getState().activeModuleId
+    const here = levelOf(activeId)
+
+    // ── Autoplay: hold each level, then move down; stop after the last ──
+    if (autoplay && phase === 'idle') {
+      if (arrivedAt.current < 0) arrivedAt.current = now
+      if (now - arrivedAt.current > HOLD_SECONDS) {
+        arrivedAt.current = -1
+        if (here < 0 || here >= LEVELS.length - 1) stopJourney()
+        else goToLevel(here + 1)
+      }
+    }
+    if (!autoplay) arrivedAt.current = -1
+
+    if (phase === 'idle') {
+      stage.current = 'idle'
+      return
+    }
+    const end = () => {
+      stage.current = 'idle'
+      descentView.fade = 0
+      descentControl.stop = false
+      arrivedAt.current = now
+      setPhase('idle')
+    }
+    if (descentControl.stop) return end()
+
+    // ── Start a move ──
+    if (stage.current === 'idle') {
+      target.current = descentControl.target
+      descentControl.target = -1
+      if (target.current < 0) return end()
+      dir.current = here < 0 || target.current > here ? 1 : -1
+      stage.current = 'exit'
+      t0.current = now
+      from.current.pos.copy(camera.position)
+      const focus = here === 2 || here === 3 ? player.position.clone() : v(0, 0, 0)
+      from.current.look.copy(focus)
+      const away = camera.position.clone().sub(focus)
+      to.current.pos.copy(focus).addScaledVector(away, dir.current > 0 ? 0.55 : 1.6)
+      to.current.look.copy(focus)
+      descentView.caption = LEVELS[target.current].caption
+      descentView.captionAt = performance.now()
+    }
+
+    // ── Exit: glide towards the next scale, fading out ──
+    if (stage.current === 'exit') {
+      const f = Math.min((now - t0.current) / EXIT_SECONDS, 1)
+      const e = ease(f)
+      camera.position.lerpVectors(from.current.pos, to.current.pos, e)
+      look.current.lerpVectors(from.current.look, to.current.look, e)
+      camera.lookAt(look.current)
+      descentView.fade = f
+      if (f >= 1) {
+        stage.current = 'wait'
+        t0.current = now
+        useWorld.getState().setActiveModule(LEVELS[target.current].module)
+      }
+      return
+    }
+
+    // ── Wait: the next step mounts (and its kayak / jellyfish exists) ──
+    if (stage.current === 'wait') {
+      descentView.fade = 1
+      const needsPlayer = target.current >= 2
+      if (activeId === LEVELS[target.current].module && (!needsPlayer || player.active) && now - t0.current > 0.4) {
+        stage.current = 'enter'
+        t0.current = now
+        const s = startPose(target.current, dir.current)
+        from.current.pos.copy(s.pos)
+        from.current.look.copy(s.look)
+        camera.position.copy(s.pos)
+      }
+      return
+    }
+
+    // ── Enter: glide to the level's home view, fading in; then hand over ──
+    const f = Math.min((now - t0.current) / ENTER_SECONDS, 1)
+    const e = ease(f)
+    const home = homePose(target.current) // follows the kayak / jellyfish as it settles
+    camera.position.lerpVectors(from.current.pos, home.pos, e)
+    look.current.lerpVectors(from.current.look, home.look, e)
+    camera.lookAt(look.current)
+    descentView.fade = Math.max(0, 1 - f * 1.6)
+    if (f >= 1) end()
+  })
+  return null
+}

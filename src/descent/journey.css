@@ -1,0 +1,140 @@
+/* ---- The journey: scale rail (top centre) + caption + fade ---- */
+.journey-fade {
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  background: #02040a;
+  pointer-events: none;
+}
+.journey {
+  position: absolute;
+  left: 50%;
+  top: 64px;
+  transform: translateX(-50%);
+  z-index: 9;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  pointer-events: none;
+}
+.journey-rail {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  background: var(--ui-bg);
+  border: 1px solid var(--ui-border);
+  border-radius: 999px;
+  backdrop-filter: blur(6px);
+  pointer-events: auto;
+}
+.journey-rail ol {
+  position: relative;
+  display: flex;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.journey-rail li button {
+  position: relative;
+  padding: 5px 12px 5px 22px;
+  border: none;
+  border-radius: 999px;
+  background: none;
+  color: var(--ui-text-dim);
+  font: inherit;
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+/* a dot before each level: the stops on the rail */
+.journey-rail li button::before {
+  content: '';
+  position: absolute;
+  left: 9px;
+  top: 50%;
+  width: 6px;
+  height: 6px;
+  margin-top: -3px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.6;
+}
+.journey-rail li button:hover:not(:disabled) {
+  color: var(--ui-text);
+}
+.journey-rail li.above button {
+  color: var(--ui-text);
+}
+.journey-rail li.active button {
+  color: var(--ui-accent);
+  background: rgba(242, 220, 160, 0.1);
+}
+.journey-rail li.active button::before {
+  opacity: 1;
+  box-shadow: 0 0 6px var(--ui-accent);
+}
+.journey-rail button:disabled {
+  cursor: default;
+}
+.journey-step,
+.journey-play {
+  width: 26px;
+  height: 22px;
+  border: 1px solid var(--ui-border);
+  border-radius: 999px;
+  background: none;
+  color: var(--ui-glow);
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+.journey-step:disabled {
+  opacity: 0.3;
+}
+.journey-play.on {
+  color: var(--ui-accent);
+  border-color: rgba(242, 220, 160, 0.45);
+}
+.journey-caption {
+  margin: 0;
+  color: #e6f4ff;
+  font-family: var(--ui-serif);
+  font-style: italic;
+  font-size: 19px;
+  text-align: center;
+  text-shadow: 0 0 12px rgba(0, 0, 0, 0.9);
+  animation: journey-caption 6s ease both;
+}
+@keyframes journey-caption {
+  0% {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  12%,
+  80% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+/* Record mode: the rail stays (it tells the viewer where they are), quieter */
+.app.recording .journey-rail {
+  background: none;
+  border-color: transparent;
+}
+@media (max-width: 1240px) {
+  .journey-rail li button {
+    padding: 5px 8px 5px 18px;
+    font-size: 10px;
+    letter-spacing: 0.08em;
+  }
+  .journey-rail li button::before {
+    left: 7px;
+  }
+}

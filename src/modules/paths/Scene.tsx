@@ -23,8 +23,8 @@ export function PathsScene({ debug }: ModuleSceneProps) {
     },
     reefBand: {
       label: 'reef depth band',
-      value: [-0.75, -0.28] as [number, number], min: -1, max: 1, step: 0.01,
-      hint: 'Reefs only form where the seafloor height is inside this band (−1 trench … 1 ridge): high enough for light, but under the water (the bay\'s water level is −0.25 by default; above it is land).',
+      value: [-0.3, 1] as [number, number], min: -1, max: 1, step: 0.01,
+      hint: 'Reefs only form where the seafloor height is inside this band (−1 trench … 1 ridge): they need light, so they keep to the higher ground.',
     },
     graph: {
       value: 'gabriel' as GraphType,
