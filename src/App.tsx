@@ -37,13 +37,13 @@ function App() {
   // `hint` shows up as a tooltip, one of the class requirements for every control.
   // (Function form, so we also get `setScene`: the V key toggles debug through it.)
   const [{ debug, fog }, setScene] = useControls('Scene', () => ({
-    debug: { value: true, hint: 'Show the debug layer: the structure behind what you see (grids, values, arrows…). Key: V' },
+    debug: { value: false, hint: 'Show the debug layer: the structure behind what you see (grids, values, arrows…). Key: V' },
     fog: {
       label: 'fog density',
       value: 0.025, min: 0, max: 0.1, step: 0.001,
       hint: 'Exponential fog (fogExp2): how quickly things fade into the dark with distance, like light in deep water. Visibility ≈ e^(−(density × distance)²).',
     },
-  }))
+  }), { collapsed: true, order: 10 })
 
   // Presenter keys: PageDown/PageUp step through the plates, V debug, H record mode
   const debugRef = useRef(debug)
@@ -81,7 +81,7 @@ function App() {
       value: 0.12, min: 0, max: 0.6, step: 0.01,
       hint: 'Paper / print grain over the whole frame (overlay blend), so it feels painted or printed rather than digital-clean. 0 = off.',
     },
-  })
+  }, { collapsed: true, order: 11 })
 
   return (
     <div className={recording ? 'app recording' : 'app'}>
@@ -112,8 +112,9 @@ function App() {
         {/* Post-processing: runs after the scene is drawn, on the finished image. */}
         <EffectComposer>
           <Bloom mipmapBlur intensity={glow.intensity} luminanceThreshold={glow.threshold} luminanceSmoothing={0.2} />
-          {/* Grain: per-pixel random noise, blended as an overlay (art direction: printed / painted feel) */}
-          <Noise premultiply blendFunction={BlendFunction.OVERLAY} opacity={glow.grain} />
+          {/* Grain: per-pixel random noise, blended as an overlay (art direction: printed / painted feel).
+              Lower in record mode: video compression turns heavy grain into blocky mush. */}
+          <Noise premultiply blendFunction={BlendFunction.OVERLAY} opacity={recording ? Math.min(glow.grain, 0.04) : glow.grain} />
         </EffectComposer>
       </Canvas>
 

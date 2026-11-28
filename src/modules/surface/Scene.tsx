@@ -1,7 +1,7 @@
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { useControls } from 'leva'
-import { Vector3, type Mesh } from 'three'
+import { Vector3, type DirectionalLight } from 'three'
 import type { ModuleSceneProps } from '../types'
 import { useSeafloor, FLOOR_Y } from '../seafloor/useSeafloor'
 import { SeafloorView } from '../seafloor/Scene'
@@ -10,6 +10,11 @@ import { BayPlankton } from '../biomes/BayPlankton'
 import { bayWater } from '../../systems/bayTerrain'
 import { clock } from '../../clock/clock'
 import { Kayak } from './Kayak'
+import { NightSky } from './NightSky'
+import { MOON_SKY_DIR } from './sky'
+import { BayWater } from '../seafloor/BayWater'
+import { night } from '../../systems/night'
+import { useWorld } from '../../store/useWorld'
 
 // The surface level: the same bay as the Tides & flood fill view (same terrain, same
 // water level and tide, same tide-borne plankton), seen from a kayak on the water at
@@ -24,7 +29,7 @@ export function SurfaceScene({ debug }: ModuleSceneProps) {
       value: 14000, min: 1000, max: 30000, step: 500,
       hint: 'How many dinoflagellates float in the bay. They drift with the tidal current; the kayak stirs the ones near it into light, and the trapped ones in enclosed lagoons glow on their own.',
     },
-  })
+  }, { order: -1 })
 
   // The water level in height units: mean + range × tide (from the clock), as in the
   // flood fill step. The flood fill re-runs when it moves a 0.01 step.
@@ -91,19 +96,25 @@ export function SurfaceScene({ debug }: ModuleSceneProps) {
     return out.lengthSq() > 1e-10 ? out.normalize() : out.set(0, 0, 0)
   }
 
-  // The water: a translucent sheet at the tide level
-  const water = useRef<Mesh>(null)
+  // Night: the landscape's resting light is dim (the moon rim-lights the islands)
+  useEffect(() => {
+    night.light = 0.3
+    return () => {
+      night.light = 1
+    }
+  }, [])
+  const rim = useRef<DirectionalLight>(null)
   useFrame(() => {
-    if (water.current) water.current.position.y = waterY()
+    if (rim.current) rim.current.intensity = 0.35 + 1.1 * useWorld.getState().moonPhase
   })
 
   return (
     <>
       <SeafloorView seafloor={seafloor} debug={false} />
-      <mesh ref={water} rotation={[-Math.PI / 2, 0, 0]} renderOrder={2}>
-        <planeGeometry args={[size, size]} />
-        <meshStandardMaterial color="#1d4f8c" emissive="#071a3a" transparent opacity={0.55} depthWrite={false} roughness={0.2} />
-      </mesh>
+      <NightSky />
+      {/* moonlight from the moon's direction: silhouettes the islands with a cool rim */}
+      <directionalLight ref={rim} position={MOON_SKY_DIR.clone().multiplyScalar(60).toArray()} color="#bcd0ff" intensity={0.6} />
+      <BayWater size={size} y={waterY} color="#0b2350" opacity={0.82} moonDir={MOON_SKY_DIR} glint={() => 0.35 + 1.2 * useWorld.getState().moonPhase} />
       <BayPlankton
         n={n}
         size={size}
@@ -115,7 +126,7 @@ export function SurfaceScene({ debug }: ModuleSceneProps) {
         debug={debug}
         excite
         layer={0}
-        pointSize={0.2}
+        pointSize={0.11}
       />
       <Kayak isWater={isWater} waterY={waterY} groundY={groundY} downhill={downhill} start={start} />
     </>

@@ -1,10 +1,13 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
-import { Group, Vector3 } from 'three'
+import { AdditiveBlending, BufferGeometry, Float32BufferAttribute, Group, Points, Vector3, type BufferAttribute } from 'three'
+import { createGlowTexture } from '../../lib/glowTexture'
+import { mulberry32 } from '../../lib/random'
 import { useKeys } from '../disturbance/useKeys'
 import { createHeroMaterial, createOutlineMaterial } from '../disturbance/heroShader'
 import { player } from '../../systems/player'
 import { useDescent } from '../../descent/useDescent'
+import { MOON_SKY_DIR } from './sky'
 
 // ─────────────────────────────────────────────────────────────────────────────
 // The kayak: the disturbance at the surface (the human scale between the bay and the
@@ -25,8 +28,12 @@ const DRAG = 1.8
 // The follow camera (the journey's hand-off uses the same numbers)
 export const KAYAK_CAM_BACK = 3.4
 export const KAYAK_CAM_UP = 1.6
+export const KAYAK_LOOK_AHEAD = 3 // look past the kayak, so the horizon and sky are in frame
 const forward = new Vector3()
 const target = new Vector3()
+const blade = new Vector3()
+const SPARKS = 420 // pool of paddle sparks
+const SPARK_LIFE = 1.3 // seconds
 const drift = new Vector3()
 
 type Props = {
@@ -41,11 +48,24 @@ export function Kayak({ isWater, waterY, groundY, downhill, start }: Props) {
   const group = useRef<Group>(null)
   const paddle = useRef<Group>(null)
   const keys = useKeys()
-  const yaw = useRef(0)
+  // Start facing the moon: you arrive looking at it and its path of light on the water
+  const yaw = useRef(Math.atan2(-MOON_SKY_DIR.x, -MOON_SKY_DIR.z))
   const stroke = useRef(0) // paddle phase (advances with speed)
   const velRef = useRef(new Vector3())
   const posRef = useRef<Vector3 | null>(null)
 
+  // Paddle sparks: when a blade dips in, a little burst of flashing dinoflagellates
+  // that spreads and fades (a pool of points reused round-robin)
+  const sparksRef = useRef<Points>(null)
+  const sparkState = useRef({ vel: new Float32Array(SPARKS * 3), age: new Float32Array(SPARKS).fill(SPARK_LIFE), next: 0, rand: mulberry32(5), lastSide: 0 })
+  const sparkGeometry = useMemo(() => {
+    const geo = new BufferGeometry()
+    geo.setAttribute('position', new Float32BufferAttribute(new Float32Array(SPARKS * 3), 3))
+    geo.setAttribute('color', new Float32BufferAttribute(new Float32Array(SPARKS * 3), 3))
+    return geo
+  }, [])
+  useEffect(() => () => sparkGeometry.dispose(), [sparkGeometry])
+  const glow = useMemo(() => createGlowTexture(), [])
   const paint = useMemo(() => createHeroMaterial(), [])
   const ink = useMemo(() => createOutlineMaterial(), [])
   useEffect(() => () => (paint.dispose(), ink.dispose()), [paint, ink])
@@ -54,7 +74,7 @@ export function Kayak({ isWater, waterY, groundY, downhill, start }: Props) {
   useEffect(() => {
     player.active = true
     player.radius = 0.55 // a paddle stirs a smaller patch than the jellyfish's wake
-    player.strength = 1.2
+    player.strength = 0.8
     player.shape = 'wake'
     return () => {
       player.active = false
@@ -68,9 +88,12 @@ export function Kayak({ isWater, waterY, groundY, downhill, start }: Props) {
     const vel = velRef.current
     const k = keys.current
     const pressed = (...codes: string[]) => (codes.some((c) => k.has(c)) ? 1 : 0)
-    yaw.current += (pressed('KeyA', 'ArrowLeft') - pressed('KeyD', 'ArrowRight')) * TURN * dt
+    // While the journey plays on its own (the video), the kayak paddles a gentle curve
+    const auto = useDescent.getState().autoplay
+    const autoTurn = auto ? Math.sin(performance.now() * 0.0004) * 0.35 : 0
+    yaw.current += (pressed('KeyA', 'ArrowLeft') - pressed('KeyD', 'ArrowRight') + autoTurn) * TURN * dt
     forward.set(-Math.sin(yaw.current), 0, -Math.cos(yaw.current))
-    const thrust = pressed('KeyW', 'ArrowUp') - pressed('KeyS', 'ArrowDown')
+    const thrust = auto ? 0.7 : pressed('KeyW', 'ArrowUp') - pressed('KeyS', 'ArrowDown')
     vel.addScaledVector(forward, thrust * PUSH * dt)
     vel.multiplyScalar(Math.exp(-DRAG * dt))
 
@@ -105,13 +128,51 @@ export function Kayak({ isWater, waterY, groundY, downhill, start }: Props) {
     stroke.current += dt * (1.5 + speed * 5)
     if (paddle.current) paddle.current.rotation.set(Math.sin(stroke.current) * 0.5, 0, Math.sin(stroke.current) * 0.9)
 
+    // ── Paddle sparks: a burst each time a blade dips (the stroke changes side) ──
+    const sp = sparksRef.current
+    if (sp && paddle.current) {
+      const st = sparkState.current
+      const side = Math.sign(Math.sin(stroke.current))
+      const sPos = sp.geometry.attributes.position as BufferAttribute
+      const sCol = sp.geometry.attributes.color as BufferAttribute
+      if (side !== st.lastSide && speed > 0.15) {
+        blade.set(0.36 * side, 0, 0)
+        paddle.current.localToWorld(blade)
+        for (let b = 0; b < 16; b++) {
+          const i = st.next
+          st.next = (st.next + 1) % SPARKS
+          st.age[i] = 0
+          const a = st.rand() * Math.PI * 2
+          const r = 0.2 + st.rand() * 0.5
+          sPos.setXYZ(i, blade.x + Math.cos(a) * 0.05, pos.y + 0.01, blade.z + Math.sin(a) * 0.05)
+          st.vel[i * 3] = Math.cos(a) * r
+          st.vel[i * 3 + 1] = 0
+          st.vel[i * 3 + 2] = Math.sin(a) * r
+        }
+      }
+      st.lastSide = side
+      for (let i = 0; i < SPARKS; i++) {
+        if (st.age[i] >= SPARK_LIFE) {
+          sCol.setXYZ(i, 0, 0, 0)
+          continue
+        }
+        st.age[i] += dt
+        const life = 1 - st.age[i] / SPARK_LIFE
+        sPos.setXYZ(i, sPos.getX(i) + st.vel[i * 3] * dt * life, pos.y + 0.01, sPos.getZ(i) + st.vel[i * 3 + 2] * dt * life)
+        const b = life * life * 2.2
+        sCol.setXYZ(i, 0.55 * b, 1.7 * b, 2.2 * b)
+      }
+      sPos.needsUpdate = true
+      sCol.needsUpdate = true
+    }
+
     // Follow camera, low over the water (the descent/journey owns it while moving between levels)
     if (useDescent.getState().phase !== 'idle') return
     target.copy(pos).addScaledVector(forward, -KAYAK_CAM_BACK)
     target.y = pos.y + KAYAK_CAM_UP
     camera.position.lerp(target, 1 - Math.exp(-3 * dt))
     camera.position.y = Math.max(camera.position.y, groundY(camera.position.x, camera.position.z) + 0.6, pos.y + 0.5)
-    camera.lookAt(pos.x, pos.y + 0.15, pos.z)
+    camera.lookAt(pos.x + forward.x * KAYAK_LOOK_AHEAD, pos.y + 0.5, pos.z + forward.z * KAYAK_LOOK_AHEAD)
   })
 
   // Parts: hull (long squashed ellipsoid), paddler (a small rounded body + head), paddle
@@ -126,6 +187,10 @@ export function Kayak({ isWater, waterY, groundY, downhill, start }: Props) {
     </group>
   )
   return (
+    <>
+    <points ref={sparksRef} geometry={sparkGeometry} frustumCulled={false}>
+      <pointsMaterial map={glow} vertexColors size={0.09} transparent depthWrite={false} blending={AdditiveBlending} toneMapped={false} />
+    </points>
     <group ref={group}>
       {part([0.12, 0.05, 0.48])}
       {part([0.07, 0.11, 0.07], [0, 0.1, 0.04])}
@@ -136,5 +201,6 @@ export function Kayak({ isWater, waterY, groundY, downhill, start }: Props) {
         {part([0.03, 0.005, 0.06], [-0.36, 0, 0])}
       </group>
     </group>
+    </>
   )
 }

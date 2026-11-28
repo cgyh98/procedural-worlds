@@ -25,7 +25,7 @@ export function SeafloorView({ seafloor, debug }: { seafloor: Seafloor; debug: b
       options: { Original: 'original', 'Painted (test)': 'painted' } as Record<string, TerrainLook>,
       hint: 'Original: lit colour ramp by depth. Painted: the hero art direction on the terrain: lighting + height posterized into soft painted steps, palette colours (navy → cobalt → periwinkle → pale aqua), brush noise, caustics, brightness from the moon.',
     },
-  })
+  }, { order: 7, collapsed: true })
   // The lights follow the night (systems/night.ts): dim on a dark night, so the
   // seafloor sinks into the dark and only what you disturb stands out.
   const sunRef = useRef<DirectionalLight>(null)

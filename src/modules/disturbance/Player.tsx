@@ -104,14 +104,16 @@ export function Player() {
     const pressed = (...codes: string[]) => (codes.some((c) => k.has(c)) ? 1 : 0)
 
     // ── Steering ──
-    const turn = pressed('KeyA', 'ArrowLeft') - pressed('KeyD', 'ArrowRight')
+    // While the journey plays on its own (the video), swim a slow, wandering path
+    const auto = useDescent.getState().autoplay
+    const turn = pressed('KeyA', 'ArrowLeft') - pressed('KeyD', 'ArrowRight') + (auto ? Math.sin(performance.now() * 0.0003) * 0.3 : 0)
     yaw.current += turn * TURN_SPEED * dt
     player.heading = yaw.current
     // yaw = 0 faces −z (three.js "forward"); rotating by yaw around y:
     forward.set(-Math.sin(yaw.current), 0, -Math.cos(yaw.current))
 
     // ── Swimming: push → velocity, drag → slow down ──
-    const thrust = pressed('KeyW', 'ArrowUp') - pressed('KeyS', 'ArrowDown')
+    const thrust = auto ? 0.45 : pressed('KeyW', 'ArrowUp') - pressed('KeyS', 'ArrowDown')
     const lift = pressed('KeyE', 'Space') - pressed('KeyQ')
     const force = controls.swimForce * (pressed('ShiftLeft', 'ShiftRight') ? controls.burst : 1)
 

@@ -5,6 +5,7 @@ import { BufferAttribute, BufferGeometry, Color, DoubleSide, Group, Mesh, Vector
 import type { ModuleSceneProps } from '../types'
 import { createPerlin3D } from '../../lib/noise'
 import { useSeafloor } from '../seafloor/useSeafloor'
+import { Stars } from '../atmosphere/Stars'
 import { sphereStats, triangleAreas, unitSphere, type SphereType } from './sphereGeometries'
 import { computeAngles, writeWrapped } from './planetMesh'
 import { Moon } from './Moon'
@@ -34,7 +35,7 @@ export function PlanetScene({ debug }: ModuleSceneProps) {
       hint: 'How the sphere is built from triangles (all with about the same triangle count). Turn on debug to see triangle sizes: the UV sphere pinches at the poles, the cube sphere shrinks near its corners, the icosphere is the most even.',
     },
     detail: {
-      value: 4, min: 1, max: 6, step: 1,
+      value: 5, min: 1, max: 6, step: 1,
       hint: 'Mesh detail: about 4 × (8 × detail)² triangles for every sphere type.',
     },
     source: {
@@ -56,7 +57,7 @@ export function PlanetScene({ debug }: ModuleSceneProps) {
       hint: 'Wrap the flat map onto the sphere, or unwrap the planet into a map. Same data, two views (the 2D map ↔ 3D planet design requirement).',
     },
     spin: { value: 0.12, min: 0, max: 1, step: 0.01, hint: 'How fast the planet turns (radians per second).' },
-  })
+  }, { order: -2 })
 
   const moon = useControls('Moon', {
     orbitSpeed: {
@@ -64,7 +65,7 @@ export function PlanetScene({ debug }: ModuleSceneProps) {
       value: 0.25, min: 0, max: 2, step: 0.01,
       hint: 'How fast the moon orbits (manual mode only; in clock mode the timeline sets where the moon is). Its phase is computed from the angle between the sun and the moon as seen from the planet.',
     },
-  })
+  }, { order: -1 })
 
   const [, setPanel] = useControls('Planet stats', () => ({
     mesh: { value: '—', editable: false, hint: 'Unique vertices and triangles of the sphere mesh.' },
@@ -149,6 +150,8 @@ export function PlanetScene({ debug }: ModuleSceneProps) {
     return geo
   }, [unit, colors])
   useEffect(() => () => geometry.dispose(), [geometry])
+  // Groups of soup vertices at the same spot on the sphere (for smooth shading)
+  const shared = useMemo(() => sharedVertexGroups(unit), [unit])
 
   // 4. Animate: wrap amount t, planet spin, and only rebuild positions when needed
   const groupRef = useRef<Group>(null)
@@ -205,6 +208,7 @@ export function PlanetScene({ debug }: ModuleSceneProps) {
       writeWrapped(pos.array as Float32Array, angles, disp, R, t)
       pos.needsUpdate = true
       geo.computeVertexNormals() // triangle soup → one normal per face (faceted look)
+      if (!debug) smoothNormals(geo, shared) // …then average them where triangles meet: smooth shading
       geo.computeBoundingSphere()
       written.current = { t, geo, disp }
     }
@@ -234,6 +238,7 @@ export function PlanetScene({ debug }: ModuleSceneProps) {
           </mesh>
         )}
       </group>
+      <Stars radius={90} count={1800} />
       <Moon speed={moon.orbitSpeed} visible={planet.view === 'Planet'} onPhase={onPhase} />
     </>
   )
@@ -246,4 +251,37 @@ function phaseName(phase: number, waxing: boolean) {
   if (phase < 0.47) return `${dir} crescent`
   if (phase < 0.53) return `${dir === 'waxing' ? 'first' : 'last'} quarter`
   return `${dir} gibbous`
+}
+
+// The sphere is a "triangle soup" (every triangle has its own 3 vertices, so the wrap
+// animation can move them freely). computeVertexNormals then gives each triangle one
+// flat normal: a faceted look. For smooth shading, average the normals of all
+// vertices that sit at the same spot. `shared` lists those groups (built once per mesh).
+function sharedVertexGroups(pos: Float32Array) {
+  const map = new Map<string, number[]>()
+  for (let i = 0; i < pos.length / 3; i++) {
+    const key = `${Math.round(pos[i * 3] * 1e4)},${Math.round(pos[i * 3 + 1] * 1e4)},${Math.round(pos[i * 3 + 2] * 1e4)}`
+    const g = map.get(key)
+    if (g) g.push(i)
+    else map.set(key, [i])
+  }
+  return [...map.values()].filter((g) => g.length > 1)
+}
+function smoothNormals(geo: BufferGeometry, groups: number[][]) {
+  const n = geo.attributes.normal.array as Float32Array
+  for (const g of groups) {
+    let x = 0, y = 0, z = 0
+    for (const i of g) {
+      x += n[i * 3]
+      y += n[i * 3 + 1]
+      z += n[i * 3 + 2]
+    }
+    const len = Math.hypot(x, y, z) || 1
+    for (const i of g) {
+      n[i * 3] = x / len
+      n[i * 3 + 1] = y / len
+      n[i * 3 + 2] = z / len
+    }
+  }
+  geo.attributes.normal.needsUpdate = true
 }

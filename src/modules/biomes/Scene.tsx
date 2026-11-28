@@ -14,6 +14,7 @@ import { bayWater } from '../../systems/bayTerrain'
 import { erodeFully } from '../erosion/erosion'
 import { mulberry32 } from '../../lib/random'
 import { BayPlankton } from './BayPlankton'
+import { BayWater } from '../seafloor/BayWater'
 
 const BAY = new Color('#7ff0c0') // enclosed water: where the bioluminescent bays glow
 const UNFLOODED = new Color('#05070d') // during the flood animation: water not reached yet
@@ -31,7 +32,7 @@ export function BiomesScene({ debug }: ModuleSceneProps) {
       value: 0, min: 0, max: 20, step: 1,
       hint: 'How much the sediment flows of step 2 carve the terrain before it floods (thousands of droplets; 0 = the raw noise terrain). A little erosion notches the rims into narrow mouths; a lot carves an outlet for every basin and the lagoons drain away. Together with the tide level, this decides which lagoons exist and trap the glow.',
     },
-  })
+  }, { order: -3 })
   const { heights, terrainNote } = useMemo(() => {
     if (source.erosion === 0) return { heights: rawHeights, terrainNote: 'raw noise (step 1)' }
     // Same erosion as step 2 (its defaults and seed), run here in one go
@@ -49,7 +50,7 @@ export function BiomesScene({ debug }: ModuleSceneProps) {
       value: 3, min: 0, max: 10, step: 0.1,
       hint: 'Strongest tidal current (world units per second), reached halfway between low and high water. The current follows the flood fill\'s distance from the open sea: inwards on the flood, outwards on the ebb.',
     },
-  })
+  }, { order: -1 })
 
   const bio = useControls('Biomes', {
     classifier: {
@@ -57,7 +58,7 @@ export function BiomesScene({ debug }: ModuleSceneProps) {
       options: { 'Habitats (depth + slope + vents)': 'habitats', 'Depth zones': 'zones' } as Record<string, Classifier>,
       hint: 'How each cell gets its biome. Depth zones: thresholds on depth only (sunlit, twilight, midnight, abyss, hadal). Habitats: depth + slope + a Worley vent field (reef, kelp forest, cliff, slope, abyssal plain, vent field).',
     },
-  })
+  }, { collapsed: true })
 
   const [floodRequest, setFloodRequest] = useState(0)
   const tide = useControls('Tide & flood fill', {
@@ -87,7 +88,7 @@ export function BiomesScene({ debug }: ModuleSceneProps) {
       value: 4, min: 1, max: 12, step: 0.5,
       hint: 'How long the flood animation takes to spread from the map edges across all reachable water.',
     },
-  })
+  }, { order: -2 })
 
   // The water level actually used. Following the clock, it's mean + range × tide,
   // ROUNDED to steps of 0.01: the flood fill is too heavy to re-run every frame,
@@ -184,7 +185,9 @@ export function BiomesScene({ debug }: ModuleSceneProps) {
         const label = counts.regions.labels[k]
         c.setHSL((label * 0.618034) % 1, 0.75, 0.55)
       } else {
-        c.copy(palette[biomes[k]].color)
+        // Night palette: the habitats sit quietly in the dark, so the glowing lagoons are
+        // the brightest thing in the frame
+        c.copy(palette[biomes[k]].color).multiplyScalar(0.5)
         if (heights[k] < level && flood.order[k] < 0) c.copy(BAY) // enclosed water: a bay
         if (shown !== null && flood.order[k] >= 0) {
           if (flood.order[k] >= shown) c.copy(UNFLOODED)
@@ -230,12 +233,10 @@ export function BiomesScene({ debug }: ModuleSceneProps) {
       <Terrain heights={heights} resolution={n} size={size} depth={depth} relief={is2D ? 0 : 1} debug={false} colors={colors} />
       {!is2D && (
         <>
-          {/* The sea surface at the tide level: a translucent sheet; islands poke through it.
-              Hidden while the flood animates and in debug, so the colours underneath read clearly. */}
-          <mesh position={[0, waterY, 0]} rotation={[-Math.PI / 2, 0, 0]} visible={!debug && shown === null}>
-            <planeGeometry args={[size, size]} />
-            <meshStandardMaterial color="#2a6fb8" emissive="#0b2a5c" transparent opacity={0.62} depthWrite={false} roughness={0.15} metalness={0.1} />
-          </mesh>
+          {/* The sea surface at the tide level: translucent water (moonlit ripples) that fades
+              into the night sea beyond the map; islands poke through it. Hidden while the
+              flood animates and in debug, so the colours underneath read clearly. */}
+          <BayWater size={size} y={waterY} color="#1f5aa0" opacity={0.58} glint={0.35} visible={!debug && shown === null} />
           <BayPlankton
             n={n}
             size={size}
@@ -251,7 +252,7 @@ export function BiomesScene({ debug }: ModuleSceneProps) {
               ref={sparkleMat}
               map={texture}
               color={BAY_GLOW}
-              size={0.6}
+              size={0.85}
               transparent
               depthWrite={false}
               blending={AdditiveBlending}

@@ -374,8 +374,8 @@
 .control-hint {
   position: absolute;
   left: 50%;
-  top: 46%;
-  transform: translate(-50%, 70px);
+  top: 68%;
+  transform: translateX(-50%);
   z-index: 7;
   display: flex;
   gap: 18px;

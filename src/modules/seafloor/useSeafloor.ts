@@ -86,7 +86,7 @@ export function useSeafloor(stage: SeafloorStage = 'raw') {
       value: 160, min: 32, max: 256, step: 16,
       hint: 'Vertices per side of the heightmap grid. More = finer detail, but slower to rebuild (resolution² samples × octaves).',
     },
-  })
+  }, { order: 5 })
 
   const view = useControls('View', {
     mode: {
@@ -95,7 +95,7 @@ export function useSeafloor(stage: SeafloorStage = 'raw') {
       options: ['3D relief', '2D map'],
       hint: 'Animate between the 2D map (heights as colours only) and the 3D terrain (heights pushed up). Same data, two views.',
     },
-  })
+  }, { order: 6 })
 
   // Regenerate the heightmap only when a generation parameter changes.
   // (depth and view don't need a rebuild: they only scale the finished mesh.)

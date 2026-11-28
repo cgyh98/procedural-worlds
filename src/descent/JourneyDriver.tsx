@@ -4,9 +4,9 @@ import { Vector3 } from 'three'
 import { useWorld } from '../store/useWorld'
 import { useDescent, descentView, descentControl, levelOf, LEVELS } from './useDescent'
 import { player } from '../systems/player'
-import { moonWorld } from '../modules/planet/sun'
+import { moonWorld, SUN_DIR } from '../modules/planet/sun'
 import { goToLevel, stopJourney } from './journey'
-import { KAYAK_CAM_BACK, KAYAK_CAM_UP } from '../modules/surface/Kayak'
+import { KAYAK_CAM_BACK, KAYAK_CAM_UP, KAYAK_LOOK_AHEAD } from '../modules/surface/Kayak'
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Moves the camera between the four levels when you ask (and, in "play the journey",
@@ -25,7 +25,8 @@ const v = (x: number, y: number, z: number) => new Vector3(x, y, z)
 const ease = (t: number) => t * t * (3 - 2 * t)
 const EXIT_SECONDS = 1.6
 const ENTER_SECONDS = 2.8
-const HOLD_SECONDS = 7 // autoplay: how long each level is shown
+// Autoplay: how long each level is shown (moon, bay, surface, below)
+const HOLD_SECONDS = [6, 8, 8, 8]
 
 // The direction the kayak / jellyfish faces (heading 0 = −z)
 const facing = () => v(-Math.sin(player.heading), 0, -Math.cos(player.heading))
@@ -36,14 +37,15 @@ function homePose(level: number): Pose {
   const you = player.position.clone()
   switch (level) {
     case 0: {
-      // beyond the moon, looking at the planet: the moon large in front, the planet behind
-      const out = moonWorld.clone().normalize()
-      return { pos: moonWorld.clone().addScaledVector(out, 7).add(v(0, 2.5, 0)), look: v(0, 0, 0) }
+      // On the sun's side (sun behind the camera), turned towards the moon: the planet's
+      // day side and the moon's lit face look at you, the moon in the foreground
+      const dir = SUN_DIR.clone().add(moonWorld.clone().normalize().multiplyScalar(0.9)).normalize()
+      return { pos: dir.multiplyScalar(28).add(v(0, 5, 0)), look: v(0, 0, 0) }
     }
     case 1:
       return { pos: v(0, 34, 16), look: v(0, 0, 0) } // the flood-fill map view
     case 2:
-      return { pos: you.clone().addScaledVector(facing(), -KAYAK_CAM_BACK).add(v(0, KAYAK_CAM_UP, 0)), look: you.clone().add(v(0, 0.15, 0)) } // the kayak's follow view
+      return { pos: you.clone().addScaledVector(facing(), -KAYAK_CAM_BACK).add(v(0, KAYAK_CAM_UP, 0)), look: you.clone().addScaledVector(facing(), KAYAK_LOOK_AHEAD).add(v(0, 0.5, 0)) } // the kayak's follow view
     default:
       return { pos: you.clone().addScaledVector(facing(), -4.5).add(v(0, 1.8, 0)), look: you } // the jellyfish's follow view
   }
@@ -77,7 +79,7 @@ export function JourneyDriver() {
     // ── Autoplay: hold each level, then move down; stop after the last ──
     if (autoplay && phase === 'idle') {
       if (arrivedAt.current < 0) arrivedAt.current = now
-      if (now - arrivedAt.current > HOLD_SECONDS) {
+      if (now - arrivedAt.current > (HOLD_SECONDS[here] ?? 6)) {
         arrivedAt.current = -1
         if (here < 0 || here >= LEVELS.length - 1) stopJourney()
         else goToLevel(here + 1)
@@ -112,6 +114,11 @@ export function JourneyDriver() {
       const away = camera.position.clone().sub(focus)
       to.current.pos.copy(focus).addScaledVector(away, dir.current > 0 ? 0.55 : 1.6)
       to.current.look.copy(focus)
+      if (here === 2 && dir.current > 0) {
+        // From the kayak down: dip under the water beside it, looking down into the dark
+        to.current.pos.copy(focus).addScaledVector(facing(), -0.6).add(v(0, -1.4, 0))
+        to.current.look.copy(focus).addScaledVector(facing(), 2).add(v(0, -3, 0))
+      }
       descentView.caption = LEVELS[target.current].caption
       descentView.captionAt = performance.now()
     }
@@ -123,7 +130,7 @@ export function JourneyDriver() {
       camera.position.lerpVectors(from.current.pos, to.current.pos, e)
       look.current.lerpVectors(from.current.look, to.current.look, e)
       camera.lookAt(look.current)
-      descentView.fade = f
+      descentView.fade = Math.max(0, (f - 0.45) / 0.55) // the glide shows first, then it fades
       if (f >= 1) {
         stage.current = 'wait'
         t0.current = now

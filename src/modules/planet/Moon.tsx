@@ -1,6 +1,8 @@
 import { useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
-import { Color, Group, IcosahedronGeometry, Vector3 } from 'three'
+import { AdditiveBlending, Color, Group, IcosahedronGeometry, Vector3, type Sprite } from 'three'
+import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
+import { createGlowTexture } from '../../lib/glowTexture'
 import { createPerlin3D } from '../../lib/noise'
 import { useWorld } from '../../store/useWorld'
 import { SUN_DIR, moonWorld } from './sun'
@@ -24,10 +26,18 @@ export function Moon({ speed, visible, onPhase }: { speed: number; visible: bool
   const groupRef = useRef<Group>(null)
   const angle = useRef(Math.PI * 0.8)
   const lastReport = useRef(0)
+  const halo = useMemo(() => createGlowTexture(), [])
+  const haloRef = useRef<Sprite>(null)
 
   // Surface: an icosphere with craters pushed in where 3D noise is high
   const geometry = useMemo(() => {
-    const geo = new IcosahedronGeometry(1.3, 12)
+    // mergeVertices: the icosahedron comes as separate triangles; merging the shared
+    // corners lets computeVertexNormals average them, so the moon shades smoothly
+    const base = new IcosahedronGeometry(1.3, 12)
+    base.deleteAttribute('normal')
+    base.deleteAttribute('uv')
+    const geo = mergeVertices(base)
+    base.dispose()
     const noise = createPerlin3D(77)
     const p = geo.attributes.position
     const v = new Vector3()
@@ -59,6 +69,7 @@ export function Moon({ speed, visible, onPhase }: { speed: number; visible: bool
 
     moonDir.copy(g.position).normalize()
     const phase = clockMode ? clock.phase : (1 - moonDir.dot(SUN_DIR)) / 2
+    if (haloRef.current) haloRef.current.material.opacity = 0.04 + 0.16 * phase
     // Waxing = growing towards full: the moon is moving away from the sun's side
     const waxing = clockMode ? isWaxing(clock.t) : Math.sin(angle.current - Math.atan2(SUN_DIR.z, SUN_DIR.x)) > 0
     if (elapsed - lastReport.current > 0.25) {
@@ -73,6 +84,10 @@ export function Moon({ speed, visible, onPhase }: { speed: number; visible: bool
       <mesh geometry={geometry}>
         <meshStandardMaterial color={new Color('#c9cdd6')} roughness={1} />
       </mesh>
+      {/* A soft halo: the conductor glows a little, more the fuller it is */}
+      <sprite ref={haloRef} scale={[4.6, 4.6, 1]}>
+        <spriteMaterial map={halo} color="#cfdcff" transparent opacity={0.25} depthWrite={false} blending={AdditiveBlending} fog={false} />
+      </sprite>
     </group>
   )
 }

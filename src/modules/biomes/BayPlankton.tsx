@@ -26,7 +26,7 @@ import { player } from '../../systems/player'
 
 const OPEN = new Color(0.12, 0.3, 1.1) // plankton in the open, connected water: dim blue
 const TRAPPED = new Color(0.45, 2.2, 1.4) // plankton in enclosed water: the bay glow
-const STIRRED = new Color(0.6, 1.9, 2.4) // a flash when stirred (blue-white)
+const STIRRED = new Color(0.3, 0.95, 1.25) // a flash when stirred (blue-white); many flash at once, so keep each one modest
 const ARROW_STEP = 6 // debug arrows: one every 6 cells
 
 type Props = {
@@ -172,7 +172,7 @@ export function BayPlankton({ n, size, y, water, dist, count, speed, debug, exci
       glow[p] += (target - glow[p]) * Math.min(1, dt * 1.5)
       const g = glow[p]
       // Fade out towards the map's border, so the field has no hard square edge
-      const edge = Math.min(size / 2 - Math.abs(x), size / 2 - Math.abs(z)) / (size * 0.12)
+      const edge = Math.min(size / 2 - Math.abs(x), size / 2 - Math.abs(z)) / (size * 0.22)
       const fadeEdge = Math.min(Math.max(edge, 0), 1)
       out[p * 3] = x
       out[p * 3 + 1] = surfaceY - depth[p]
@@ -180,7 +180,7 @@ export function BayPlankton({ n, size, y, water, dist, count, speed, debug, exci
       // Stirred by the player (the kayak's strokes): the one excitation rule
       let e = 0
       if (excite) {
-        e = Math.min((exc[p] + disturbance(x - player.position.x, surfaceY - depth[p] - player.position.y, z - player.position.z) * dt * 2) * keep, 2.5)
+        e = Math.min((exc[p] + disturbance(x - player.position.x, surfaceY - depth[p] - player.position.y, z - player.position.z) * dt * 1.2) * keep, 1.2)
         exc[p] = e
       }
       col[p * 3] = ((OPEN.r + (TRAPPED.r - OPEN.r) * g) * (excite ? 0.35 : 1) + STIRRED.r * e) * fadeEdge

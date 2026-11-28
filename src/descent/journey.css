@@ -3,7 +3,7 @@
   position: absolute;
   inset: 0;
   z-index: 8;
-  background: #02040a;
+  background: #040b24; /* deep navy: passing through night water, not a black cut */
   pointer-events: none;
 }
 .journey {
