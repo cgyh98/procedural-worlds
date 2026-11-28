@@ -44,7 +44,7 @@ export function NightSky() {
         side: BackSide,
         depthWrite: false,
         fog: false,
-        uniforms: { uHorizon: { value: new Color('#0d1f48') }, uZenith: { value: new Color('#02040f') } },
+        uniforms: { uHorizon: { value: new Color('#1a3263') }, uZenith: { value: new Color('#02040f') }, uMoon: { value: MOON_SKY_DIR.clone() } },
         vertexShader: /* glsl */ `
           varying vec3 vDir;
           void main() {
@@ -53,11 +53,14 @@ export function NightSky() {
           }
         `,
         fragmentShader: /* glsl */ `
-          uniform vec3 uHorizon, uZenith;
+          uniform vec3 uHorizon, uZenith, uMoon;
           varying vec3 vDir;
           void main() {
             float up = clamp(vDir.y, 0.0, 1.0);
-            gl_FragColor = vec4(mix(uHorizon, uZenith, pow(up, 0.5)), 1.0);
+            vec3 col = mix(uHorizon, uZenith, pow(up, 0.5));
+            // the sky is lightest around the moon: the frame's light source
+            col += vec3(0.10, 0.14, 0.24) * pow(max(dot(normalize(vDir), uMoon), 0.0), 6.0);
+            gl_FragColor = vec4(col, 1.0);
             #include <colorspace_fragment>
           }
         `,

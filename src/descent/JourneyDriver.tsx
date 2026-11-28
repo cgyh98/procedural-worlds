@@ -6,7 +6,7 @@ import { useDescent, descentView, descentControl, levelOf, LEVELS } from './useD
 import { player } from '../systems/player'
 import { moonWorld, SUN_DIR } from '../modules/planet/sun'
 import { goToLevel, stopJourney } from './journey'
-import { KAYAK_CAM_BACK, KAYAK_CAM_UP, KAYAK_LOOK_AHEAD } from '../modules/surface/Kayak'
+import { kayakCameraPose } from '../modules/surface/kayakCamera'
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Moves the camera between the four levels when you ask (and, in "play the journey",
@@ -40,12 +40,18 @@ function homePose(level: number): Pose {
       // On the sun's side (sun behind the camera), turned towards the moon: the planet's
       // day side and the moon's lit face look at you, the moon in the foreground
       const dir = SUN_DIR.clone().add(moonWorld.clone().normalize().multiplyScalar(0.9)).normalize()
-      return { pos: dir.multiplyScalar(28).add(v(0, 5, 0)), look: v(0, 0, 0) }
+      // rule of thirds: aim between the planet and the moon, so the planet sits left of centre, larger
+      return { pos: dir.multiplyScalar(21).add(v(0, 3.5, 0)), look: v(0, 0, 0).lerp(moonWorld, 0.32) }
     }
     case 1:
       return { pos: v(0, 34, 16), look: v(0, 0, 0) } // the flood-fill map view
     case 2:
-      return { pos: you.clone().addScaledVector(facing(), -KAYAK_CAM_BACK).add(v(0, KAYAK_CAM_UP, 0)), look: you.clone().addScaledVector(facing(), KAYAK_LOOK_AHEAD).add(v(0, 0.5, 0)) } // the kayak's follow view
+    {
+      const p = new Vector3()
+      const l = new Vector3()
+      kayakCameraPose(you, player.heading, p, l) // the kayak's follow view
+      return { pos: p, look: l }
+    }
     default:
       return { pos: you.clone().addScaledVector(facing(), -4.5).add(v(0, 1.8, 0)), look: you } // the jellyfish's follow view
   }

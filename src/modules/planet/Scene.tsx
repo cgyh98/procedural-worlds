@@ -6,6 +6,7 @@ import type { ModuleSceneProps } from '../types'
 import { createPerlin3D } from '../../lib/noise'
 import { useSeafloor } from '../seafloor/useSeafloor'
 import { Stars } from '../atmosphere/Stars'
+import { CoastGlow } from './CoastGlow'
 import { sphereStats, triangleAreas, unitSphere, type SphereType } from './sphereGeometries'
 import { computeAngles, writeWrapped } from './planetMesh'
 import { Moon } from './Moon'
@@ -16,10 +17,12 @@ const R = 5 // planet radius
 type HeightSource = 'noise3d' | 'map'
 
 // Colours (cosmos-board palette): ocean by depth, islands sea-green → icy
-const OCEAN_SHALLOW = new Color('#1f64a8')
-const OCEAN_DEEP = new Color('#03061a')
-const LAND_LOW = new Color('#2f9f8c')
-const LAND_HIGH = new Color('#8fd1b8')
+// A cool night palette (art crit 11-28): ink-blue sea, slate land. Not Earth: an ocean
+// world whose colour comes from its glowing coasts at night (CoastGlow).
+const OCEAN_SHALLOW = new Color('#17467e')
+const OCEAN_DEEP = new Color('#030818')
+const LAND_LOW = new Color('#2b3a4f')
+const LAND_HIGH = new Color('#73859b')
 // Debug: triangle area relative to the mean
 const SMALL = new Color('#2f6bff')
 const MEAN = new Color('#d8dde8')
@@ -232,6 +235,7 @@ export function PlanetScene({ debug }: ModuleSceneProps) {
             <meshStandardMaterial vertexColors roughness={0.8} side={DoubleSide} />
           )}
         </mesh>
+        <CoastGlow unit={unit} heights={heights} seaLevel={planet.seaLevel} radius={R} visible={!debug && planet.view === 'Planet'} />
         {debug && (
           <mesh geometry={geometry}>
             <meshBasicMaterial color="#ffb347" wireframe transparent opacity={0.18} />

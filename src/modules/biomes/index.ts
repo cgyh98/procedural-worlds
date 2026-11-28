@@ -7,7 +7,7 @@ export const biomesModule: WorldModule = {
   title: 'Tides & flood fill',
   syllabus: [11],
   concept: 'The tide carries plankton in through the mouths; flood fill finds the enclosed water where they stay and glow.',
-  legend: [{ swatch: '#5fe0a0', label: 'reef' }, { swatch: '#2f9f8c', label: 'kelp forest' }, { swatch: '#3a4f6e', label: 'cliff' }, { swatch: '#143a7a', label: 'slope' }, { swatch: '#0a1c4a', label: 'abyssal plain' }, { swatch: '#f0a640', label: 'vent field' }, { swatch: '#7ff0c0', label: 'enclosed bay' }, { swatch: '#1f4dff', label: 'plankton in open water' }, { swatch: '#73ffb3', label: 'plankton trapped in a bay (glows)' }],
+  legend: [{ swatch: '#265f57', label: 'reef' }, { swatch: '#164043', label: 'kelp forest' }, { swatch: '#1b2837', label: 'cliff' }, { swatch: '#0d203c', label: 'slope' }, { swatch: '#060f24', label: 'abyssal plain' }, { swatch: '#4d5464', label: 'vent field' }, { swatch: '#7ff0c0', label: 'enclosed bay' }, { swatch: '#1f4dff', label: 'plankton in open water' }, { swatch: '#73ffb3', label: 'plankton trapped in a bay (glows)' }],
   debugLegend: [{ swatch: 'linear-gradient(90deg, #e05a5a, #e0d05a, #5ae08a, #5a9ae0, #c05ae0)', label: 'each connected region in its own colour' }, { swatch: '#ffb347', label: 'tidal current (from the flood distance)' }],
   real: "Mosquito Bay, Vieques (Puerto Rico): a narrow mouth keeps the dinoflagellates (Pyrodinium bahamense) in, so the bay glows all year.",
   techniques: "Flood fill (BFS) · distance field as a current · connected components · rule-based biomes · tide curve (M2 + S2)",

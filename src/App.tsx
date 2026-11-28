@@ -25,6 +25,24 @@ import './ui/ui.css'
 // Used for both the background and the fog so distant things melt into the dark.
 const DEEP_OCEAN = '#02040a'
 
+// The slider panel in the atlas palette (night blues, cyan accent) instead of leva's
+// default bright blue (art crit 11-28).
+const LEVA_THEME = {
+  colors: {
+    elevation1: '#060e1c',
+    elevation2: 'rgba(6, 14, 28, 0.92)',
+    elevation3: '#0f2036',
+    accent1: '#2f8fae',
+    accent2: '#4fb8d8',
+    accent3: '#7fe6ff',
+    highlight1: '#5d7488',
+    highlight2: '#9fb8cc',
+    highlight3: '#e6f4ff',
+    vivid1: '#f2dca0',
+  },
+  fonts: { mono: 'ui-monospace, SFMono-Regular, Menlo, monospace', sans: 'system-ui, -apple-system, sans-serif' },
+}
+
 // Where the camera starts on tabs that don't specify their own.
 const DEFAULT_CAMERA: [number, number, number] = [11, 7, 15]
 
@@ -124,7 +142,7 @@ function App() {
           Leva stays mounted while closed, so every slider keeps its value. */}
       <AdjustDrawer title={activeModule.title} />
       <div className={adjustOpen ? 'controls open' : 'controls'} aria-hidden={!adjustOpen}>
-        <Leva fill titleBar={false} />
+        <Leva fill titleBar={false} theme={LEVA_THEME} />
       </div>
 
       {Overlay && <Overlay />}

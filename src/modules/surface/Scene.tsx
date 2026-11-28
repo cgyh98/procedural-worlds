@@ -4,7 +4,7 @@ import { useControls } from 'leva'
 import { Vector3, type DirectionalLight } from 'three'
 import type { ModuleSceneProps } from '../types'
 import { useSeafloor, FLOOR_Y } from '../seafloor/useSeafloor'
-import { SeafloorView } from '../seafloor/Scene'
+import { Terrain } from '../seafloor/Terrain'
 import { floodFromEdges } from '../biomes/floodFill'
 import { BayPlankton } from '../biomes/BayPlankton'
 import { bayWater } from '../../systems/bayTerrain'
@@ -96,6 +96,18 @@ export function SurfaceScene({ debug }: ModuleSceneProps) {
     return out.lengthSq() > 1e-10 ? out.normalize() : out.set(0, 0, 0)
   }
 
+  // Silhouette colours: land near-black navy, the seabed under the water a touch lighter
+  const silhouette = useMemo(() => {
+    const out = new Float32Array(n * n * 3)
+    for (let k = 0; k < n * n; k++) {
+      const land = heights[k] > bayWater.mean
+      out[k * 3] = land ? 0.012 : 0.02
+      out[k * 3 + 1] = land ? 0.018 : 0.04
+      out[k * 3 + 2] = land ? 0.04 : 0.1
+    }
+    return out
+  }, [n, heights])
+
   // Night: the landscape's resting light is dim (the moon rim-lights the islands)
   useEffect(() => {
     night.light = 0.3
@@ -110,7 +122,9 @@ export function SurfaceScene({ debug }: ModuleSceneProps) {
 
   return (
     <>
-      <SeafloorView seafloor={seafloor} debug={false} />
+      {/* Islands as near-black silhouettes against the sky (values: sky > water > land) */}
+      <ambientLight intensity={0.06} color="#3a5a80" />
+      <Terrain heights={heights} resolution={n} size={size} depth={depth} relief={1} debug={false} colors={silhouette} />
       <NightSky />
       {/* moonlight from the moon's direction: silhouettes the islands with a cool rim */}
       <directionalLight ref={rim} position={MOON_SKY_DIR.clone().multiplyScalar(60).toArray()} color="#bcd0ff" intensity={0.6} />

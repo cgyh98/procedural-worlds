@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
-import { AdditiveBlending, BufferGeometry, Float32BufferAttribute, Group, Points, Vector3, type BufferAttribute } from 'three'
+import { AdditiveBlending, BufferGeometry, Color, ShaderMaterial, Float32BufferAttribute, Group, Points, Vector3, type BufferAttribute } from 'three'
 import { createGlowTexture } from '../../lib/glowTexture'
 import { mulberry32 } from '../../lib/random'
 import { useKeys } from '../disturbance/useKeys'
-import { createHeroMaterial, createOutlineMaterial } from '../disturbance/heroShader'
 import { player } from '../../systems/player'
 import { useDescent } from '../../descent/useDescent'
 import { MOON_SKY_DIR } from './sky'
+import { kayakCameraPose } from './kayakCamera'
 
 // ─────────────────────────────────────────────────────────────────────────────
 // The kayak: the disturbance at the surface (the human scale between the bay and the
@@ -17,18 +17,15 @@ import { MOON_SKY_DIR } from './sky'
 // It moves on the water plane only (y = the water level). It writes the shared
 // player state, so the SAME excitation rule that lights plankton around the
 // jellyfish lights the surface plankton around the kayak.
-// Drawn "sketched": the painted toon shader + an ink outline (inverted hull), like the
-// painted jellyfish.
+// Drawn as a SILHOUETTE: deep navy with only a thin moonlit rim (Fresnel), so the
+// brightest thing in the frame is the water it stirs, not the person (art crit 11-28).
 //   W / S  paddle forward / back     A / D  turn
 // ─────────────────────────────────────────────────────────────────────────────
 
 const TURN = 1.6 // radians per second
 const PUSH = 3.2 // acceleration
 const DRAG = 1.8
-// The follow camera (the journey's hand-off uses the same numbers)
-export const KAYAK_CAM_BACK = 3.4
-export const KAYAK_CAM_UP = 1.6
-export const KAYAK_LOOK_AHEAD = 3 // look past the kayak, so the horizon and sky are in frame
+const camLook = new Vector3()
 const forward = new Vector3()
 const target = new Vector3()
 const blade = new Vector3()
@@ -48,8 +45,8 @@ export function Kayak({ isWater, waterY, groundY, downhill, start }: Props) {
   const group = useRef<Group>(null)
   const paddle = useRef<Group>(null)
   const keys = useKeys()
-  // Start facing the moon: you arrive looking at it and its path of light on the water
-  const yaw = useRef(Math.atan2(-MOON_SKY_DIR.x, -MOON_SKY_DIR.z))
+  // Start turned a little left of the moon: it hangs in the upper right third of the frame
+  const yaw = useRef(Math.atan2(-MOON_SKY_DIR.x, -MOON_SKY_DIR.z) + 0.32)
   const stroke = useRef(0) // paddle phase (advances with speed)
   const velRef = useRef(new Vector3())
   const posRef = useRef<Vector3 | null>(null)
@@ -66,9 +63,35 @@ export function Kayak({ isWater, waterY, groundY, downhill, start }: Props) {
   }, [])
   useEffect(() => () => sparkGeometry.dispose(), [sparkGeometry])
   const glow = useMemo(() => createGlowTexture(), [])
-  const paint = useMemo(() => createHeroMaterial(), [])
-  const ink = useMemo(() => createOutlineMaterial(), [])
-  useEffect(() => () => (paint.dispose(), ink.dispose()), [paint, ink])
+  const paint = useMemo(
+    () =>
+      new ShaderMaterial({
+        uniforms: { uBase: { value: new Color('#070d22') }, uRim: { value: new Color('#9fb6e8') }, uMoon: { value: MOON_SKY_DIR.clone() } },
+        vertexShader: /* glsl */ `
+          varying vec3 vN;
+          varying vec3 vV;
+          void main() {
+            vec4 world = modelMatrix * vec4(position, 1.0);
+            vN = normalize(mat3(modelMatrix) * normal);
+            vV = normalize(cameraPosition - world.xyz);
+            gl_Position = projectionMatrix * viewMatrix * world;
+          }
+        `,
+        fragmentShader: /* glsl */ `
+          uniform vec3 uBase, uRim, uMoon;
+          varying vec3 vN;
+          varying vec3 vV;
+          void main() {
+            // a thin rim where the surface turns away from you AND faces the moon
+            float rim = pow(1.0 - max(dot(vN, vV), 0.0), 3.0) * smoothstep(-0.2, 0.6, dot(vN, uMoon));
+            gl_FragColor = vec4(uBase + uRim * rim * 0.55, 1.0);
+            #include <colorspace_fragment>
+          }
+        `,
+      }),
+    [],
+  )
+  useEffect(() => () => paint.dispose(), [paint])
 
   // Be the player while the kayak is on the water: the plankton react to it
   useEffect(() => {
@@ -168,20 +191,16 @@ export function Kayak({ isWater, waterY, groundY, downhill, start }: Props) {
 
     // Follow camera, low over the water (the descent/journey owns it while moving between levels)
     if (useDescent.getState().phase !== 'idle') return
-    target.copy(pos).addScaledVector(forward, -KAYAK_CAM_BACK)
-    target.y = pos.y + KAYAK_CAM_UP
+    kayakCameraPose(pos, yaw.current, target, camLook)
     camera.position.lerp(target, 1 - Math.exp(-3 * dt))
     camera.position.y = Math.max(camera.position.y, groundY(camera.position.x, camera.position.z) + 0.6, pos.y + 0.5)
-    camera.lookAt(pos.x + forward.x * KAYAK_LOOK_AHEAD, pos.y + 0.5, pos.z + forward.z * KAYAK_LOOK_AHEAD)
+    camera.lookAt(camLook)
   })
 
   // Parts: hull (long squashed ellipsoid), paddler (a small rounded body + head), paddle
   const part = (scale: [number, number, number], position: [number, number, number] = [0, 0, 0]) => (
     <group position={position}>
       <mesh material={paint} scale={scale}>
-        <sphereGeometry args={[1, 20, 12]} />
-      </mesh>
-      <mesh material={ink} scale={scale}>
         <sphereGeometry args={[1, 20, 12]} />
       </mesh>
     </group>

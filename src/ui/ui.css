@@ -15,7 +15,7 @@
   position: relative;
   width: 100%;
   height: 100%;
-  overflow: hidden; /* the closed drawer waits off-screen: never let it widen the page */
+  overflow: clip; /* the closed drawer waits off-screen: clip (not hidden) so nothing can scroll it into view */
 }
 
 /* ---- Tab bar: chapters │ plates of this chapter │ World ---- */
@@ -254,70 +254,36 @@
   background: var(--ui-bg);
   border: 1px solid var(--ui-border);
   border-radius: 10px;
-  color: var(--ui-text);
+  color: #c4d6e4;
   font-size: 13px;
   line-height: 1.45;
   backdrop-filter: blur(6px);
 }
 
-.concept-kicker {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--ui-text-dim);
-  font-size: 10.5px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-.concept-badge {
-  padding: 1px 5px;
-  border: 1px solid var(--ui-border);
-  border-radius: 4px;
-  letter-spacing: 0.02em;
-  text-transform: none;
-}
-.concept-badge.debug {
-  border-color: rgba(255, 179, 71, 0.45);
-  color: #ffb347;
-}
-
 .concept-title {
-  margin: 4px 0 2px;
+  margin: 2px 0 2px;
   color: var(--ui-glow);
   font-size: 18px;
   font-weight: 600;
-  letter-spacing: 0.01em;
 }
 .concept-line {
   margin: 0 0 6px;
-  color: #c4d6e4;
 }
-/* The chapter's question: a quiet serif line above the title, like a placard heading */
+/* The chapter's question: the atlas's voice */
 .concept-question {
-  margin: 6px 0 0;
+  margin: 0;
   color: var(--ui-accent);
   font-family: var(--ui-serif);
   font-style: italic;
-  font-size: 13.5px;
+  font-size: 14px;
 }
-.concept-real,
-.concept-made {
-  margin: 0 0 6px;
-  font-size: 12px;
-  color: var(--ui-text);
+.concept-details p {
+  margin: 0 0 7px;
 }
-.concept-made {
-  margin-top: 2px;
+.concept-label,
+.concept-where {
   color: var(--ui-text-dim);
 }
-.concept-label {
-  margin-right: 4px;
-  color: var(--ui-text-dim);
-  font-size: 10px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
 .legend {
   display: flex;
   flex-wrap: wrap;
@@ -378,11 +344,6 @@
 .concept-more:hover {
   color: var(--ui-glow);
 }
-.concept-about {
-  margin: 6px 0 2px;
-  color: var(--ui-text);
-  font-size: 12.5px;
-}
 
 /* ---- Record mode (H): a clean frame for the video ---- */
 .app.recording .controls,
@@ -410,16 +371,11 @@
 .app.recording .concept-title {
   font-size: 23px;
 }
-.app.recording .legend,
-.app.recording .concept-real,
-.app.recording .concept-made {
+.app.recording .legend {
   font-size: 13px;
 }
 .app.recording .concept-question {
-  font-size: 15.5px;
-}
-.app.recording .concept-kicker {
-  font-size: 12px;
+  font-size: 16px;
 }
 
 /* ---- Narrower screens ---- */
