@@ -55,6 +55,7 @@
 See "Open questions" in `CLAUDE.md`.
 
 ## Claude write-ups
+- [[polish-plan]]: polishing each level and the joins before the 12-02 recording, the shot list, and next steps for exhibition and portfolio
 - [[descent-feedback-plan]]: four levels (moon · bay · surface · below), each at its best quality, you choose when to change scale; kayak as the surface connector
 - [[atlas-structure-brainstorm]]: one phenomenon from the moon to the seafloor; descent spine, chapters as questions, merges, format
 - [[moon-conducts-plan]]: plan for the final: one clock, the moon drives tides, migration, clouds, fireworms
