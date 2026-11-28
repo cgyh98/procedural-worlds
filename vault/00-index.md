@@ -55,6 +55,7 @@
 See "Open questions" in `CLAUDE.md`.
 
 ## Claude write-ups
+- [[art-crit-2026-11-28]]: art-school crit of the four levels: one lighting rule, the kayak as a silhouette, values, the planet, UI weight, typography, composition
 - [[polish-plan]]: polishing each level and the joins before the 12-02 recording, the shot list, and next steps for exhibition and portfolio
 - [[descent-feedback-plan]]: four levels (moon · bay · surface · below), each at its best quality, you choose when to change scale; kayak as the surface connector
 - [[atlas-structure-brainstorm]]: one phenomenon from the moon to the seafloor; descent spine, chapters as questions, merges, format
