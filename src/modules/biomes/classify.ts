@@ -22,15 +22,15 @@ export const ZONES: Biome[] = [
   { name: 'hadal trench', color: new Color('#120a2e') }, // the deepest trenches
 ]
 
-// Habitats: depth + slope + a vent field. One blue-green hue family, so the glowing
-// lagoons stay the brightest thing (art crit 11-28); the vents a pale grey-violet.
+// Habitats: depth + slope + a vent field. Palette from the cosmos board; the vents get
+// its rare warm amber accent.
 export const HABITATS: Biome[] = [
-  { name: 'reef', color: new Color('#4cbfae') },
-  { name: 'kelp forest', color: new Color('#2b7f86') },
-  { name: 'cliff', color: new Color('#35506e') },
-  { name: 'slope', color: new Color('#1a3f78') },
-  { name: 'abyssal plain', color: new Color('#0c1d48') },
-  { name: 'vent field', color: new Color('#9aa8c8') },
+  { name: 'reef', color: new Color('#5fe0a0') },
+  { name: 'kelp forest', color: new Color('#2f9f8c') },
+  { name: 'cliff', color: new Color('#3a4f6e') },
+  { name: 'slope', color: new Color('#143a7a') },
+  { name: 'abyssal plain', color: new Color('#0a1c4a') },
+  { name: 'vent field', color: new Color('#f0a640') },
 ]
 
 // Returns one biome index per heightmap cell.

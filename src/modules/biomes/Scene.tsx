@@ -187,7 +187,7 @@ export function BiomesScene({ debug }: ModuleSceneProps) {
       } else {
         // Night palette: the habitats sit quietly in the dark, so the glowing lagoons are
         // the brightest thing in the frame
-        c.copy(palette[biomes[k]].color).multiplyScalar(0.5)
+        c.copy(palette[biomes[k]].color).multiplyScalar(0.75)
         if (heights[k] < level && flood.order[k] < 0) c.copy(BAY) // enclosed water: a bay
         if (shown !== null && flood.order[k] >= 0) {
           if (flood.order[k] >= shown) c.copy(UNFLOODED)

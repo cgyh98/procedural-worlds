@@ -96,14 +96,16 @@ export function SurfaceScene({ debug }: ModuleSceneProps) {
     return out.lengthSq() > 1e-10 ? out.normalize() : out.set(0, 0, 0)
   }
 
-  // Silhouette colours: land near-black navy, the seabed under the water a touch lighter
+  // Dark island colours: deep sea-green navy (not black), the seabed under the water bluer
   const silhouette = useMemo(() => {
     const out = new Float32Array(n * n * 3)
     for (let k = 0; k < n * n; k++) {
       const land = heights[k] > bayWater.mean
-      out[k * 3] = land ? 0.012 : 0.02
-      out[k * 3 + 1] = land ? 0.018 : 0.04
-      out[k * 3 + 2] = land ? 0.04 : 0.1
+      // land: a deep sea-green (the cosmos board's green, at night); seabed: blue
+      const h = Math.min(Math.max((heights[k] - bayWater.mean) / 0.8, 0), 1) // 0 shore … 1 peak
+      out[k * 3] = land ? 0.07 + 0.08 * h : 0.03
+      out[k * 3 + 1] = land ? 0.26 + 0.2 * h : 0.1
+      out[k * 3 + 2] = land ? 0.24 + 0.14 * h : 0.2
     }
     return out
   }, [n, heights])
@@ -123,7 +125,7 @@ export function SurfaceScene({ debug }: ModuleSceneProps) {
   return (
     <>
       {/* Islands as near-black silhouettes against the sky (values: sky > water > land) */}
-      <ambientLight intensity={0.06} color="#3a5a80" />
+      <ambientLight intensity={0.55} color="#5a8aa0" />
       <Terrain heights={heights} resolution={n} size={size} depth={depth} relief={1} debug={false} colors={silhouette} />
       <NightSky />
       {/* moonlight from the moon's direction: silhouettes the islands with a cool rim */}

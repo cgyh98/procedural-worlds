@@ -17,12 +17,12 @@ const R = 5 // planet radius
 type HeightSource = 'noise3d' | 'map'
 
 // Colours (cosmos-board palette): ocean by depth, islands sea-green → icy
-// A cool night palette (art crit 11-28): ink-blue sea, slate land. Not Earth: an ocean
-// world whose colour comes from its glowing coasts at night (CoastGlow).
-const OCEAN_SHALLOW = new Color('#17467e')
-const OCEAN_DEEP = new Color('#030818')
-const LAND_LOW = new Color('#2b3a4f')
-const LAND_HIGH = new Color('#73859b')
+// Colours (cosmos-board palette): ocean by depth, islands sea-green → icy. The night
+// side adds glowing coasts (CoastGlow).
+const OCEAN_SHALLOW = new Color('#1f64a8')
+const OCEAN_DEEP = new Color('#03061a')
+const LAND_LOW = new Color('#2f9f8c')
+const LAND_HIGH = new Color('#8fd1b8')
 // Debug: triangle area relative to the mean
 const SMALL = new Color('#2f6bff')
 const MEAN = new Color('#d8dde8')
