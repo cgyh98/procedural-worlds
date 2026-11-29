@@ -12,7 +12,7 @@ export const disturbanceModule: WorldModule = {
   real: "Dinoflagellates flash when the water around them is stirred: a paddle, a boat, a swimmer.",
   techniques: "One excitation rule · Gaussian wake · follow-the-leader tentacles",
   about:
-    'You are the disturbance: you swim as a procedural jellyfish (Player body: glow or painted-illustration ' +
+    'Below the surface, you are still the disturbance (the kayak was the same rule at the surface): you swim as a procedural jellyfish (Player body: glow or painted-illustration ' +
     'style; the moon child is an alternative body). Every plankton has one value, excitation: each frame it ' +
     'is boosted when you swim close, then decays back toward zero; brightness = excitation, so you leave a ' +
     'trail of light that fades to black. The stirred zone is a wake: a Gaussian stretched out behind you, ' +

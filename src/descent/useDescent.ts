@@ -32,8 +32,8 @@ export type Level = { id: string; name: string; module: string; caption: string 
 export const LEVELS: Level[] = [
   { id: 'moon', name: 'The moon', module: 'planet', caption: 'The moon conducts: it decides when the sea can glow' },
   { id: 'bay', name: 'The bay', module: 'biomes', caption: 'Lagoons trap the glow; the tide opens and closes them' },
-  { id: 'surface', name: 'The surface', module: 'surface', caption: 'On the surface, every paddle stroke lights the water' },
-  { id: 'below', name: 'Below', module: 'world', caption: 'Under the surface: you are the disturbance' },
+  { id: 'surface', name: 'The surface', module: 'surface', caption: 'You are the disturbance: every paddle stroke lights the water' },
+  { id: 'below', name: 'Below', module: 'world', caption: 'Below, still the disturbance: a jellyfish stirring the dark' },
 ]
 
 /** Which level a step is (−1 = a lab step that isn't one of the four levels). */

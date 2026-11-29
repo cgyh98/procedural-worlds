@@ -15,7 +15,8 @@
 - [[2026-11-16]]: plan review, the moon clock (timeline + score)
 - [[2026-11-25]]: tides; atlas chapters, record mode and presets for the video
 - [[2026-11-26]]: the descent, level by level (moon → bay → water)
-- [[2026-11-28]]: feedback: back to the first-iteration dive and bay; plan for four levels and a kayak
+- [[2026-11-28]]: feedback: back to the first-iteration dive and bay; four levels, the kayak, polish, art crit
+- [[2026-11-29]]: you are the disturbance at both scales (surface + below)
 
 ## Concepts
 - [[moon-clock]]: one clock in nights drives the moon phase; timeline + score (the moon conducts, step 1)

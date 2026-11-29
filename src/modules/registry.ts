@@ -52,9 +52,9 @@ export const chapters: Chapter[] = [
   { id: 'conductor', numeral: '', title: 'The conductor', question: 'Who decides when the sea can glow?', modules: [planetModule] },
   // (Sunday: "I · The pull", the moon moving the sea, joins here and the numerals shift.)
   { id: 'bay', numeral: 'I', title: 'The bay', question: 'Where does the glow gather?', modules: [seafloorModule, erosionModule, biomesModule] },
-  { id: 'water', numeral: 'II', title: 'The water', question: 'What carries the light, and what hides it?', modules: [surfaceModule, currentsModule, causticsModule] },
+  { id: 'water', numeral: 'II', title: 'The water', question: 'What carries the light, and what hides it?', modules: [currentsModule, causticsModule] },
   { id: 'floor', numeral: 'III', title: 'The floor', question: 'Who lives in the glow?', modules: [voxelsModule, distributionsModule, pathsModule] },
-  { id: 'disturbance', numeral: 'IV', title: 'The disturbance', question: 'What do you do to it?', modules: [disturbanceModule, worldModule] },
+  { id: 'disturbance', numeral: 'IV', title: 'The disturbance', question: 'What do you do to it?', modules: [surfaceModule, disturbanceModule, worldModule] },
   { id: 'made', numeral: '✦', title: 'How it’s made', question: 'How was this atlas built?', modules: [howItsMadeModule] },
 ]
 

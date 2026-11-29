@@ -6,7 +6,7 @@ export const surfaceModule: WorldModule = {
   id: 'surface',
   title: 'The surface',
   syllabus: [],
-  concept: 'A kayak on the bay at night: every paddle stroke stirs the plankton into light.',
+  concept: 'At the surface, you are the disturbance: every paddle stroke stirs the plankton into light.',
   legend: [
     { swatch: '#9fe6ff', label: 'plankton stirred by the kayak' },
     { swatch: '#73ffb3', label: 'plankton trapped in a lagoon' },
