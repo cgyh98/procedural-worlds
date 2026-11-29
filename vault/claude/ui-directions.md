@@ -12,3 +12,15 @@ Mockups of each direction over real UI-free screenshots: a private Design canvas
 | **D · Field notebook** | Paper-tinted annotations with leader lines pointing into the scene | Most illustrative, portfolio-like | Most work: labels must track 3D points |
 
 Recommendation: C, with B's fade-away; D's leader lines for one or two key annotations later.
+
+## Colour and type (added the same day)
+On the depth gauge layout, four pairings (plus a playground that mixes any palette with any type):
+
+| # | Palette (text · dim · accent · active) | Type (display · body · labels) | Mood |
+|---|---|---|---|
+| 1 Moonlight | warm ivory #efe6d2 · #c3b9a3 · moon gold #e9c46a · #f6e7b8 | EB Garamond · Inter · Inter caps | classic atlas, warm |
+| 2 Sea glass | pale aqua #d6f3ee · #9fd0c7 · sea-green #5fe0a0 · #b9f7da | Fraunces · IBM Plex Sans · Plex caps | the green pop, soft and organic |
+| 3 Bioluminescent | cool white #e6f4ff · #a9c1d4 · moon gold #f2dca0 · cyan #7fe6ff | Instrument Serif · Inter · IBM Plex Mono (lowercase) | closest to today, more scientific |
+| 4 Field journal | parchment #f2e8d2 · #cbbfa5 · amber #f0a640 · #ffd29a | Cormorant Garamond · Work Sans · Work Sans caps | naturalist's notebook |
+
+All four are Google Fonts. Text colours were picked to stay readable on the dark veil.
