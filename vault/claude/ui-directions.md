@@ -24,3 +24,6 @@ On the depth gauge layout, four pairings (plus a playground that mixes any palet
 | 4 Field journal | parchment #f2e8d2 · #cbbfa5 · amber #f0a640 · #ffd29a | Cormorant Garamond · Work Sans · Work Sans caps | naturalist's notebook |
 
 All four are Google Fonts. Text colours were picked to stay readable on the dark veil.
+
+## A different aesthetic: aurora + tenebrism (sample)
+One sample view: the bay pushed to near-black (tenebrism: deep shadow, a few lit areas), a faint violet-teal aurora wash at the top, cyan pointillist plankton patches dense in the lagoons, a faint graph-paper grid, dashed sketch contours around the island, dimension callouts ("lagoon · 1.4 km", "tidal range · 0.24"), frosted-glass panels for the depth gauge (with scale distances) and the readouts (night, time, moon %, tide), and thin type (Jost 200/300 + IBM Plex Mono 300).
