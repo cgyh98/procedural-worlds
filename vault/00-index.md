@@ -48,6 +48,7 @@
 - [[firebase-hosting-setup]] (accepted): personal Firebase project, live at https://bioluminescent-ocean.web.app
 - [[remove-scene-shell]] (accepted): Scene shell tab removed; modules 1–3 are the atlas itself
 - [[atlas-chapters]] (accepted, chapters superseded): two-level tab bar, presenter keys, record mode, presets
+- [[depth-gauge-ui]] (accepted): one vertical depth gauge (moon → bay → surface → below → ✦) replaces the tab bar, rail and card; bioluminescent palette, Outfit Light + Plex Mono
 - [[journey-levels]] (accepted): four levels (moon · bay · surface · below) on a scale rail, you choose when to move, soft moves, play-the-journey; the kayak at the surface
 - [[one-place-and-the-descent]] (superseded by journey-levels): every step after the bay happens in the bay (bathymetric exaggeration); Enter = the Powers of Ten descent from the planet into the water
 - [[atlas-story-chapters]] (accepted): one phenomenon from the moon down; chapters as questions, labs as numbered steps, museum labels, syllabus index
@@ -56,6 +57,8 @@
 See "Open questions" in `CLAUDE.md`.
 
 ## Claude write-ups
+- [[ui-feedback-plan]]: plan for the canvas comments (Inter, no mono, elegant display sans, hierarchy + icons, small radii, timeline padding, one slider style)
+- [[caption-copy]]: copywriter's review of the level captions and chapter questions, with rewrites and four ways to show them
 - [[ui-directions]]: four UI redesign directions (atlas book, cinematic, depth gauge, field notebook) with mockups
 - [[art-crit-2026-11-28]]: art-school crit of the four levels: one lighting rule, the kayak as a silhouette, values, the planet, UI weight, typography, composition
 - [[polish-plan]]: polishing each level and the joins before the 12-02 recording, the shot list, and next steps for exhibition and portfolio

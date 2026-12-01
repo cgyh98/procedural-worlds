@@ -2,7 +2,7 @@ import { create } from 'zustand'
 
 // UI-only state (nothing in the 3D world reads it).
 //   recording    record mode (H): hides the slider panel and the timeline controls,
-//                shrinks the tab bar to "chapter · plate". For recording the video.
+//                keeps only the active step in the depth gauge. For recording the video.
 //   take         bumped by R (restart the plate): the scene and camera remount and
 //                the plate's preset night is applied, for a clean retake.
 //   detailsOpen  whether the concept card shows the long explanation. Kept here (not

@@ -1,4 +1,4 @@
-/* ---- The journey: scale rail (top centre) + caption + fade ---- */
+/* ---- The journey: the level's caption (top centre) + the fade between levels ---- */
 .journey-fade {
   position: absolute;
   inset: 0;
@@ -6,135 +6,93 @@
   background: #040b24; /* deep navy: passing through night water, not a black cut */
   pointer-events: none;
 }
-.journey {
+.journey-caption {
+  /* A glass strip, centred in the space right of the gauge */
   position: absolute;
-  left: 50%;
-  top: 64px;
-  transform: translateX(-50%);
+  left: calc(50% + var(--gauge-w) / 2);
+  top: 26px;
   z-index: 9;
   display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: 10px;
+  gap: 14px;
+  width: max-content;
+  max-width: min(800px, calc(100% - var(--gauge-w) - 240px)); /* clears the Adjust button */
+  box-sizing: border-box;
+  padding: 10px 22px 10px 16px;
+  background: rgba(160, 220, 255, 0.07);
+  border: 1px solid rgba(223, 246, 251, 0.16);
+  border-radius: 999px;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  transform: translateX(-50%);
   pointer-events: none;
-}
-.journey-rail {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 8px;
-  background: var(--ui-bg);
-  border: 1px solid var(--ui-border);
-  border-radius: 999px;
-  backdrop-filter: blur(6px);
-  pointer-events: auto;
-}
-.journey-rail ol {
-  position: relative;
-  display: flex;
-  gap: 4px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.journey-rail li button {
-  position: relative;
-  padding: 5px 12px 5px 22px;
-  border: none;
-  border-radius: 999px;
-  background: none;
-  color: var(--ui-text-dim);
-  font: inherit;
-  font-size: 11px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  cursor: pointer;
-}
-/* a dot before each level: the stops on the rail */
-.journey-rail li button::before {
-  content: '';
-  position: absolute;
-  left: 9px;
-  top: 50%;
-  width: 6px;
-  height: 6px;
-  margin-top: -3px;
-  border-radius: 50%;
-  background: currentColor;
-  opacity: 0.6;
-}
-.journey-rail li button:hover:not(:disabled) {
-  color: var(--ui-text);
-}
-.journey-rail li.above button {
-  color: var(--ui-text);
-}
-.journey-rail li.active button {
-  color: var(--ui-accent);
-  background: rgba(242, 220, 160, 0.1);
-}
-.journey-rail li.active button::before {
-  opacity: 1;
-  box-shadow: 0 0 6px var(--ui-accent);
-}
-.journey-rail button:disabled {
-  cursor: default;
-}
-.journey-step,
-.journey-play {
-  width: 26px;
-  height: 22px;
-  border: 1px solid var(--ui-border);
-  border-radius: 999px;
-  background: none;
-  color: var(--ui-glow);
-  font: inherit;
-  font-size: 11px;
-  cursor: pointer;
-}
-.journey-step:disabled {
-  opacity: 0.3;
-}
-.journey-play.on {
-  color: var(--ui-accent);
-  border-color: rgba(242, 220, 160, 0.45);
-}
-.journey-caption {
-  margin: 0;
-  color: #e6f4ff;
-  font-family: var(--ui-serif);
-  font-style: italic;
-  font-size: 19px;
-  text-align: center;
-  text-shadow: 0 0 12px rgba(0, 0, 0, 0.9);
   animation: journey-caption 6s ease both;
+}
+.caption-dot {
+  flex-shrink: 0;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ui-glow);
+  box-shadow: 0 0 10px var(--ui-glow);
+}
+.caption-level {
+  flex-shrink: 0;
+  color: var(--ui-glow);
+  font-family: var(--ui-mono);
+  font-size: 11.5px;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+.caption-divider {
+  flex-shrink: 0;
+  align-self: stretch;
+  width: 1px;
+  margin: 3px 0;
+  background: rgba(223, 246, 251, 0.2);
+}
+.caption-text {
+  color: var(--ui-text);
+  font-size: 15px;
+  line-height: 1.4;
+}
+.caption-title {
+  color: var(--ui-text-strong);
+  font-weight: 400;
+}
+/* Drawer open: centre the strip in what's left between the gauge and the drawer */
+.app.adjusting .journey-caption {
+  left: calc(50% + (var(--gauge-w) - var(--panel-w)) / 2);
+  max-width: min(800px, calc(100% - var(--gauge-w) - var(--panel-w) - 4 * var(--gap)));
 }
 @keyframes journey-caption {
   0% {
     opacity: 0;
-    transform: translateY(6px);
+    transform: translate(-50%, 6px);
   }
   12%,
   80% {
     opacity: 1;
-    transform: none;
+    transform: translate(-50%, 0);
   }
   100% {
     opacity: 0;
   }
 }
-/* Record mode: the rail stays (it tells the viewer where they are), quieter */
-.app.recording .journey-rail {
-  background: none;
-  border-color: transparent;
+.app.recording .journey-caption {
+  max-width: min(1040px, calc(100% - var(--gauge-w) - 2 * var(--gap)));
 }
-@media (max-width: 1240px) {
-  .journey-rail li button {
-    padding: 5px 8px 5px 18px;
-    font-size: 10px;
-    letter-spacing: 0.08em;
-  }
-  .journey-rail li button::before {
-    left: 7px;
+.app.recording .caption-text {
+  font-size: 18px;
+}
+.app.recording .caption-level {
+  font-size: 13px;
+}
+@media (max-width: 1100px) {
+  .journey-caption {
+    top: auto;
+    bottom: 200px;
+    max-width: calc(100% - var(--gauge-w) - 3 * var(--gap));
+    border-radius: 14px; /* may wrap to two lines here */
   }
 }

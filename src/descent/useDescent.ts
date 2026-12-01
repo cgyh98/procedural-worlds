@@ -27,13 +27,16 @@ export const useDescent = create<DescentState>((set) => ({
   setAutoplay: (autoplay) => set({ autoplay }),
 }))
 
-export type Level = { id: string; name: string; module: string; caption: string }
+// Each level's caption (vault/claude/caption-copy.md): a short title and one plain line,
+// shown as a glass strip at the top when you arrive. "You stir the water / You stir
+// the dark" carries "you are the disturbance" through both scales.
+export type Level = { id: string; name: string; module: string; title: string; line: string }
 
 export const LEVELS: Level[] = [
-  { id: 'moon', name: 'The moon', module: 'planet', caption: 'The moon conducts: it decides when the sea can glow' },
-  { id: 'bay', name: 'The bay', module: 'biomes', caption: 'Lagoons trap the glow; the tide opens and closes them' },
-  { id: 'surface', name: 'The surface', module: 'surface', caption: 'You are the disturbance: every paddle stroke lights the water' },
-  { id: 'below', name: 'Below', module: 'world', caption: 'Below, still the disturbance: a jellyfish stirring the dark' },
+  { id: 'moon', name: 'The moon', module: 'planet', title: 'Darkness is the stage.', line: 'Moonlight drowns the glow; only dark nights reveal it.' },
+  { id: 'bay', name: 'The bay', module: 'biomes', title: 'Light gets trapped.', line: 'Enclosed lagoons hold the plankton. The tide decides when.' },
+  { id: 'surface', name: 'The surface', module: 'surface', title: 'You stir the water.', line: 'Each stroke wakes the plankton, then lets it sleep.' },
+  { id: 'below', name: 'Below', module: 'world', title: 'You stir the dark.', line: 'Swim, and the sea lights up behind you.' },
 ]
 
 /** Which level a step is (−1 = a lab step that isn't one of the four levels). */
@@ -42,7 +45,7 @@ export const levelOf = (moduleId: string) => LEVELS.findIndex((l) => l.module ==
 /** What the overlay shows (per frame, so a plain object, not React state). */
 export const descentView = {
   fade: 0, // 0 … 1 dark fade while the scene switches
-  caption: '',
+  caption: -1, // the level whose caption shows (index in LEVELS), −1 = none
   captionAt: 0, // performance.now() when the caption was set (it fades after a while)
 }
 

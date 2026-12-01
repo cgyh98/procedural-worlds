@@ -3,13 +3,13 @@ import { chapterOf } from '../modules/registry'
 import { formatSyllabus } from './formatSyllabus'
 import { useUi } from './useUi'
 
-// The step's label, bottom-left, like a museum placard. Compact by default (the
-// picture comes first), the rest behind "More" (remembered across steps):
-//   What carries the light, and what hides it?   (the chapter's question: serif italic)
-//   Currents                                     (the step: the title)
+// The step's label, like a museum placard, inside the depth gauge under the step's
+// name (Gauge.tsx). Compact by default (the picture comes first), the rest behind
+// "More" (remembered across steps):
+//   What moves the light, and what hides it?     (the chapter's question: Outfit Light, moon gold)
 //   one line: what you're seeing                 (body)
 //   [More] legend · the real thing · how it's made · the long explanation · where in the atlas
-// Three text styles only: serif italic (voice), the title, body (dimmer for labels).
+// Three text styles only: the question (voice), body, and Plex Mono for labels.
 // The legend shows in the compact card only in debug views, which need their key.
 export function ConceptCard({ module, debug }: { module: WorldModule; debug: boolean }) {
   const { detailsOpen, setDetailsOpen, recording } = useUi()
@@ -28,7 +28,6 @@ export function ConceptCard({ module, debug }: { module: WorldModule; debug: boo
   return (
     <aside className={detailsOpen ? 'concept-card open' : 'concept-card'}>
       {chapter && <p className="concept-question">{chapter.question}</p>}
-      <h2 className="concept-title">{module.title}</h2>
       <p className="concept-line">{module.concept}</p>
 
       {showLegend && (

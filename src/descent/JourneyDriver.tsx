@@ -125,7 +125,7 @@ export function JourneyDriver() {
         to.current.pos.copy(focus).addScaledVector(facing(), -0.6).add(v(0, -1.4, 0))
         to.current.look.copy(focus).addScaledVector(facing(), 2).add(v(0, -3, 0))
       }
-      descentView.caption = LEVELS[target.current].caption
+      descentView.caption = target.current
       descentView.captionAt = performance.now()
     }
 

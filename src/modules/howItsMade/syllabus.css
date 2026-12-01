@@ -2,7 +2,7 @@
    slider panel), above the timeline. */
 .syllabus {
   position: absolute;
-  top: var(--top);
+  top: calc(var(--top) + 48px); /* under the Adjust button */
   bottom: 200px; /* clears the timeline, with the score open */
   left: calc(var(--card-w) + 2 * var(--gap));
   right: calc(var(--panel-w-lane, var(--panel-w)) + 2 * var(--gap));
@@ -18,9 +18,9 @@
 }
 .syllabus-title {
   margin: 0 0 4px;
-  color: var(--ui-glow);
-  font-size: 17px;
-  font-weight: 600;
+  color: var(--ui-accent);
+  font-size: 24px;
+  font-weight: 300;
 }
 .syllabus-intro {
   margin: 0 0 12px;

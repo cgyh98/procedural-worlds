@@ -27,3 +27,21 @@ All four are Google Fonts. Text colours were picked to stay readable on the dark
 
 ## A different aesthetic: aurora + tenebrism (sample)
 One sample view: the bay pushed to near-black (tenebrism: deep shadow, a few lit areas), a faint violet-teal aurora wash at the top, cyan pointillist plankton patches dense in the lagoons, a faint graph-paper grid, dashed sketch contours around the island, dimension callouts ("lagoon · 1.4 km", "tidal range · 0.24"), frosted-glass panels for the depth gauge (with scale distances) and the readouts (night, time, moon %, tide), and thin type (Jost 200/300 + IBM Plex Mono 300).
+
+## Choice (2026-11-29)
+
+**C · the depth gauge** with the **bioluminescent** palette (cool white text, cyan active, moon-gold accent) and IBM Plex Mono labels. The italic Instrument Serif question felt too cursive, so four upright alternatives for the question line are on the canvas:
+
+- **A · Instrument Serif, upright:** same voice, no slant.
+- **B · Newsreader:** a calm editorial serif, the easiest to read on video.
+- **C · Jost Light:** a thin geometric sans, the voice of the aurora sample.
+- **D · Plex Mono:** the question as an instrument readout, fully technical.
+
+### Futuristic, yet soft
+
+The upright serifs weren't the brief, which became *futuristic, yet soft*. The answer is a rounded geometric sans, used for both the question and the body text, with Plex Mono kept for labels and numbers. The light weights look futuristic, and the round shapes keep them soft.
+
+- **Sora Light:** soft geometric, quietly technical.
+- **Outfit Light:** round and airy, the gentlest futuristic.
+- **Quicksand:** rounded terminals, the softest; it can tip into cute.
+- **Unbounded ExtraLight:** wide, the most sci-fi, with an Outfit body (Unbounded is too wide for paragraphs).

@@ -6,8 +6,7 @@ import { BlendFunction } from 'postprocessing'
 import { Leva, useControls } from 'leva'
 import { findModule } from './modules/registry'
 import { useWorld } from './store/useWorld'
-import { TabBar } from './ui/TabBar'
-import { ConceptCard } from './ui/ConceptCard'
+import { Gauge } from './ui/Gauge'
 import { ClockDriver } from './clock/ClockDriver'
 import { Timeline } from './clock/Timeline'
 import { useUi } from './ui/useUi'
@@ -19,6 +18,12 @@ import { JourneyOverlay } from './descent/JourneyOverlay'
 import { ControlHint } from './ui/ControlHint'
 import { AdjustDrawer } from './ui/AdjustDrawer'
 import { useDescent } from './descent/useDescent'
+// The atlas's type, bundled with the site (works offline, e.g. in an exhibition):
+// Outfit for the voice and text, IBM Plex Mono for labels and numbers.
+import '@fontsource/outfit/300.css'
+import '@fontsource/outfit/400.css'
+import '@fontsource/outfit/500.css'
+import '@fontsource/ibm-plex-mono/400.css'
 import './ui/ui.css'
 
 // The ocean's base colour: almost black, with a hint of blue.
@@ -40,7 +45,7 @@ const LEVA_THEME = {
     highlight3: '#e6f4ff',
     vivid1: '#f2dca0',
   },
-  fonts: { mono: 'ui-monospace, SFMono-Regular, Menlo, monospace', sans: 'system-ui, -apple-system, sans-serif' },
+  fonts: { mono: "'IBM Plex Mono', ui-monospace, monospace", sans: "'Outfit', system-ui, sans-serif" },
 }
 
 // Where the camera starts on tabs that don't specify their own.
@@ -105,7 +110,7 @@ function App() {
 
   return (
     <div className={['app', recording && 'recording', adjustOpen && 'adjusting'].filter(Boolean).join(' ')}>
-      <TabBar activeId={activeModule.id} />
+      <Gauge module={activeModule} debug={debug} />
 
       {/* <Canvas> creates the three.js renderer, scene and camera for us,
           and runs the render loop every frame. One canvas for the whole app. */}
@@ -148,7 +153,6 @@ function App() {
       {Overlay && <Overlay />}
       <JourneyOverlay />
       {activeModule.controlsCamera && <ControlHint key={`hint-${activeModule.id}-${take}`} kayak={activeModule.id === 'surface'} />}
-      <ConceptCard key={activeModule.id} module={activeModule} debug={debug} />
       <Timeline debug={debug} />
     </div>
   )

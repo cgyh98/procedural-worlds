@@ -16,7 +16,7 @@ export type SyllabusRow = {
 }
 
 export const SYLLABUS: SyllabusRow[] = [
-  { n: 1, where: 'every step', topic: 'HTML, CSS, JavaScript', status: 'here', how: 'The page itself: the tab bar, labels and timeline are HTML and CSS over the canvas.' },
+  { n: 1, where: 'every step', topic: 'HTML, CSS, JavaScript', status: 'here', how: 'The page itself: the depth gauge, labels and timeline are HTML and CSS over the canvas.' },
   { n: 2, where: 'every step', topic: 'React', status: 'here', how: 'Every step is a React component, swapped into the same page.' },
   { n: 3, where: 'every step', topic: 'three.js', status: 'here', how: 'One shared 3D canvas (React Three Fiber) with fog and bloom for every step.' },
   { n: 4, where: 'the live site', topic: 'Backend: Firebase / Supabase', status: 'partly', how: 'Firebase Hosting: the atlas is live on the web.' },
