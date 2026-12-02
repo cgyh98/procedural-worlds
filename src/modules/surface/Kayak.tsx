@@ -35,6 +35,19 @@ const SPARKS = 420 // pool of paddle sparks
 const SPARK_LIFE = 1.3 // seconds
 const drift = new Vector3()
 
+// Autopilot: when the kayak paddles itself (the journey, or the page opened with
+// ?autopilot to record the video), it looks ahead along a fan of headings and turns
+// toward the most open water, so it keeps paddling around the bay instead of nosing
+// into the shore. Clearance = how far you can go along a heading before hitting land.
+const AUTOPILOT = typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('autopilot')
+const LOOK = 2.5 // how far ahead it looks (about 2 s at cruising speed)
+const LOOK_STEP = 0.25
+const FAN = [-1.2, -0.6, 0, 0.6, 1.2] // headings to compare, radians from straight ahead
+function clearance(isWater: (x: number, z: number) => boolean, x: number, z: number, heading: number) {
+  for (let d = LOOK_STEP; d <= LOOK; d += LOOK_STEP) if (!isWater(x - Math.sin(heading) * d, z - Math.cos(heading) * d)) return d - LOOK_STEP
+  return LOOK
+}
+
 type Props = {
   isWater: (x: number, z: number) => boolean // is there water at this point (at the current tide)?
   waterY: () => number // world height of the water surface right now
@@ -122,12 +135,29 @@ export function Kayak({ isWater, waterY, groundY, downhill, start }: Props) {
     const vel = velRef.current
     const k = keys.current
     const pressed = (...codes: string[]) => (codes.some((c) => k.has(c)) ? 1 : 0)
-    // While the journey plays on its own (the video), the kayak paddles a gentle curve
-    const auto = useDescent.getState().autoplay
-    const autoTurn = auto ? Math.sin(performance.now() * 0.0004) * 0.35 : 0
+    // While the journey plays on its own (the video), the kayak paddles a gentle curve,
+    // steering away from the shore when open water ahead runs short
+    const auto = useDescent.getState().autoplay || AUTOPILOT
+    let autoTurn = 0
+    let ahead = LOOK
+    if (auto) {
+      ahead = clearance(isWater, pos.x, pos.z, yaw.current)
+      if (ahead < LOOK * 0.8) {
+        let best = 0
+        let bestScore = -Infinity
+        for (const a of FAN) {
+          const score = clearance(isWater, pos.x, pos.z, yaw.current + a) - Math.abs(a) * 0.2 // prefer small turns
+          if (score > bestScore) {
+            bestScore = score
+            best = a
+          }
+        }
+        autoTurn = Math.sign(best) * Math.min(1, Math.abs(best) / 0.6)
+      } else autoTurn = Math.sin(performance.now() * 0.0004) * 0.35
+    }
     yaw.current += (pressed('KeyA', 'ArrowLeft') - pressed('KeyD', 'ArrowRight') + autoTurn) * TURN * dt
     forward.set(-Math.sin(yaw.current), 0, -Math.cos(yaw.current))
-    const thrust = auto ? 0.7 : pressed('KeyW', 'ArrowUp') - pressed('KeyS', 'ArrowDown')
+    const thrust = auto ? (ahead < 0.6 ? 0.25 : 0.7) : pressed('KeyW', 'ArrowUp') - pressed('KeyS', 'ArrowDown') // ease off to turn near the shore
     vel.addScaledVector(forward, thrust * PUSH * dt)
     vel.multiplyScalar(Math.exp(-DRAG * dt))
 

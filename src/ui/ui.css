@@ -412,7 +412,6 @@
    The gauge stays (it tells the viewer where they are, and what this step is),
    without the other steps, the buttons and the drawer. Text bigger: small text turns
    to mush after video compression. */
-.app.recording .controls,
 .app.recording .step:not(.active),
 .app.recording .step-group:not(:has(.step.active)) {
   display: none;
@@ -422,6 +421,18 @@
 }
 .app.recording {
   --gauge-w: 420px;
+  cursor: none; /* no pointer in the shot (keys drive everything) */
+}
+.app.recording canvas {
+  cursor: none;
+}
+/* The drawer (O) stays laid out while closed: it already slides off screen. Hiding it
+   with display: none made leva measure its folders at zero height, and they piled on
+   top of each other when it opened. Bigger in the shot, so the sliders read on video
+   (header and panel zoom together, so they stay aligned). */
+.app.recording .controls,
+.app.recording .adjust-head {
+  zoom: 1.25;
 }
 .app.recording .stop-name {
   font-size: 14px;

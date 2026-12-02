@@ -27,6 +27,8 @@ const EXIT_SECONDS = 1.6
 const ENTER_SECONDS = 2.8
 // Autoplay: how long each level is shown (moon, bay, surface, below)
 const HOLD_SECONDS = [6, 8, 8, 8]
+// The short journey (Shift+P): 18.5 s of holds + 3 moves × 4.4 s ≈ 31 s, the video's concept beat
+const HOLD_SECONDS_SHORT = [5.5, 4, 4, 5]
 
 // The direction the kayak / jellyfish faces (heading 0 = −z)
 const facing = () => v(-Math.sin(player.heading), 0, -Math.cos(player.heading))
@@ -85,7 +87,8 @@ export function JourneyDriver() {
     // ── Autoplay: hold each level, then move down; stop after the last ──
     if (autoplay && phase === 'idle') {
       if (arrivedAt.current < 0) arrivedAt.current = now
-      if (now - arrivedAt.current > (HOLD_SECONDS[here] ?? 6)) {
+      const holds = descentControl.short ? HOLD_SECONDS_SHORT : HOLD_SECONDS
+      if (now - arrivedAt.current > (holds[here] ?? 6)) {
         arrivedAt.current = -1
         if (here < 0 || here >= LEVELS.length - 1) stopJourney()
         else goToLevel(here + 1)

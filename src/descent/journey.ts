@@ -1,7 +1,7 @@
 import { useWorld } from '../store/useWorld'
 import { useClock } from '../clock/useClock'
 import { clock } from '../clock/clock'
-import { useDescent, descentControl, levelOf, LEVELS, DESCENT_NIGHT } from './useDescent'
+import { useDescent, descentControl, descentView, levelOf, LEVELS, DESCENT_NIGHT } from './useDescent'
 
 /** Move to a level (0 moon … 3 below), softly. */
 export function goToLevel(i: number) {
@@ -19,16 +19,21 @@ export function stepLevel(dir: 1 | -1) {
   goToLevel(here < 0 ? 0 : here + dir)
 }
 
-/** P: play the whole journey on its own, at a fixed night (for the video). */
-export function playJourney() {
+/** P: play the whole journey on its own, at a fixed night (for the video).
+ *  Shift+P (`short`): shorter holds, the whole descent in about 30 s (the concept take). */
+export function playJourney(short = false) {
+  descentControl.short = short
   if (useClock.getState().mode === 'clock') {
     clock.t = DESCENT_NIGHT
     descentControl.resume = useClock.getState().playing
     useClock.getState().setPlaying(false)
   }
   useDescent.getState().setAutoplay(true)
-  if (levelOf(useWorld.getState().activeModuleId) === 0) descentControl.target = -1 // already at the moon: just start the holds
-  else goToLevel(0)
+  if (levelOf(useWorld.getState().activeModuleId) === 0) {
+    descentControl.target = -1 // already at the moon: just start the holds
+    descentView.caption = 0 // …and show the moon's caption, which no move would trigger
+    descentView.captionAt = performance.now()
+  } else goToLevel(0)
 }
 
 /** Esc: stop the automatic journey (and any move in progress). */

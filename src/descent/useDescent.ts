@@ -50,7 +50,7 @@ export const descentView = {
 }
 
 /** Requests to the driver: go to a level, stop. `resume`: clock was playing before autoplay paused it. */
-export const descentControl = { target: -1, stop: false, resume: false }
+export const descentControl = { target: -1, stop: false, resume: false, short: false } // short: the ~30 s journey (Shift+P)
 
 /** The night the automatic journey happens on (held still): night 4, 02:10, a young
  *  crescent (13 % lit), the lowest tide of that night: lagoons cut off and glowing,

@@ -6,7 +6,9 @@ import { useUi } from './useUi'
 // sliders themselves are the leva panel underneath (App.tsx, .controls).
 export function AdjustDrawer({ title }: { title: string }) {
   const { adjustOpen, setAdjustOpen, recording } = useUi()
-  if (recording) return null
+  // Record mode: no "Adjust" button in the shot, but O still opens the drawer (with its
+  // header) so a take can show a parameter changing.
+  if (recording && !adjustOpen) return null
   return adjustOpen ? (
     <div className="adjust-head">
       <span>
