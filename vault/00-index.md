@@ -57,7 +57,9 @@
 See "Open questions" in `CLAUDE.md`.
 
 ## Claude write-ups
+- [[video-plan]]: the final review reel (≈3 min): shot list with steps, keys, presets and timings; recording keys; edit and schedule
 - [[ui-feedback-plan]]: plan for the canvas comments (Inter, no mono, elegant display sans, hierarchy + icons, small radii, timeline padding, one slider style)
+- [[legibility-and-procedural-feedback]]: feedback after the reel: what makes the atlas harder to read, and how to show that the world is procedural (seeds, sweeps, pipeline, rules on screen)
 - [[caption-copy]]: copywriter's review of the level captions and chapter questions, with rewrites and four ways to show them
 - [[ui-directions]]: four UI redesign directions (atlas book, cinematic, depth gauge, field notebook) with mockups
 - [[art-crit-2026-11-28]]: art-school crit of the four levels: one lighting rule, the kayak as a silhouette, values, the planet, UI weight, typography, composition
