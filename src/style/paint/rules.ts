@@ -21,7 +21,7 @@ import { JELLY_RADIUS } from '../../hero/JellyfishBody'
 // Look chosen in the Style lab on 2026-12-18 (vault/claude/blend-live-and-velvet.md).
 // ─────────────────────────────────────────────────────────────────────────────
 
-export type Rule = 'planet' | 'moon' | 'body' | 'contours' | 'sediment' | 'bay' | 'water' | 'nightSky' | 'hull' | 'cave' | 'glow' | 'web' | 'dab' | 'bell' | 'ribbon' | 'dome' | 'ray' | 'bubble'
+export type Rule = 'planet' | 'moon' | 'body' | 'contours' | 'sediment' | 'bay' | 'water' | 'waterMap' | 'nightSky' | 'hull' | 'cave' | 'glow' | 'web' | 'dab' | 'bell' | 'ribbon' | 'dome' | 'ray' | 'bubble'
 
 /** Rules that draw DATA (heights, regions, excitation): in debug view they step aside */
 export const DATA_RULES: Rule[] = ['planet', 'body', 'contours', 'sediment', 'cave', 'bay', 'glow', 'dab', 'web']
@@ -101,10 +101,15 @@ export const ABOVE: Partial<Record<Rule, string>> = {
     float e = vpBrushed(lagoon * (0.46 + 0.26 * smoothstep(0.0, 0.5, depthHere) + 0.05 * sin(vpTime * 2.0)), vpWorld * 2.5);
     col = mix(col, mix(vpRamp[0], vpRamp[1], 0.6 * smoothstep(0.5, 0.75, e)) * 6.5 * smoothstep(0.0, 0.6, e), smoothstep(0.1, 0.35, e)); // strong: it is seen through the water
     gl_FragColor.rgb = col * ${GRAIN};`,
+  // The bay's water, seen from above like a map: 'water' without the wake. Nobody paddles here, and
+  // the wake is the costly part (24 loop steps + noise for EVERY water pixel), so leaving it out
+  // changes nothing you can see but keeps the bay at full frame rate
+  waterMap: `
+    gl_FragColor.rgb = vpLive * 0.5 * ${GRAIN};`,
   // Live ripples and moon path. The wake is brushed light, broken up so it reads as plankton, not paint
   water: `
     float graze = ${steps('pow(max(1.0 - max(dot(-V, N), 0.0), 1e-4), 1.4)', 5)};
-    vec3 paint = vpLive * (vpOpaque < 0.0 ? 0.5 : 0.5 + 0.6 * graze);
+    vec3 paint = vpLive * (0.5 + 0.6 * graze);
     vec2 w = vWorld.xz;
     float e = vpWake(w) * 0.74;
     e *= 0.45 + 0.75 * vpNoise(vec3(w * 7.0, vpTime * 0.4)) * (0.6 + 0.8 * vpNoise(vec3(w * 26.0, 3.0)));

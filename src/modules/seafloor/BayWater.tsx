@@ -86,7 +86,7 @@ export function BayWater({ size, y, color = '#1f5aa0', opacity = 0.6, glint = 0.
             #include <fog_fragment>
           }
         `,
-      }), 'water', plate),
+      }), plate && plate.opaque < 0 ? 'waterMap' : 'water', plate), // a map from above, or water you paddle on
     [plate],
   )
   useEffect(() => () => material.dispose(), [material])
