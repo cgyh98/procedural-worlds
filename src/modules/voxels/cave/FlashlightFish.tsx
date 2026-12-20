@@ -6,6 +6,7 @@ import { score } from '../../../clock/score'
 import { player } from '../../../systems/player'
 import { mulberry32 } from '../../../lib/random'
 import { createGlowTexture } from '../../../lib/glowTexture'
+import { usePaint } from '../../../style/paint/paint'
 import { fishOut } from './schedule'
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -172,15 +173,19 @@ export function FlashlightFish({ path, debug }: { path: Vector3[]; debug: boolea
     ocol.needsUpdate = true
   })
 
+  // The painted night: dark painted bodies, light organs as soft points
+  const paintBody = usePaint('body')
+  const paintOrgans = usePaint('dab')
+
   return (
     <>
       <instancedMesh ref={bodies} args={[undefined, undefined, COUNT]} frustumCulled={false}>
         {/* A small elongated body: a sphere squashed along x/y, long along z */}
         <sphereGeometry args={[1, 10, 8]} />
-        <meshStandardMaterial color={BODY} roughness={0.6} />
+        <meshStandardMaterial ref={paintBody} color={BODY} roughness={0.6} />
       </instancedMesh>
       <points ref={organs} geometry={organGeometry} frustumCulled={false}>
-        <pointsMaterial map={texture} vertexColors size={0.28} transparent depthWrite={false} blending={AdditiveBlending} toneMapped={false} />
+        <pointsMaterial ref={paintOrgans} map={texture} vertexColors size={0.28} transparent depthWrite={false} blending={AdditiveBlending} toneMapped={false} />
       </points>
       {debug && <primitive object={pathLine} />}
     </>

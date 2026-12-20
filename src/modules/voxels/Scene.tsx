@@ -6,6 +6,8 @@ import type { ModuleSceneProps } from '../types'
 import { createGlowTexture } from '../../lib/glowTexture'
 import { generateVoxels, voxelIndex, type VoxelShape } from './voxelGrid'
 import { buildVoxelMesh, hash3 } from './voxelMesh'
+import { underRoof } from './underRoof'
+import { usePaint } from '../../style/paint/paint'
 
 const WIDTH = 24 // world units across (x and z), whatever the resolution
 const BASE_Y = -6 // bottom of the voxel box
@@ -92,6 +94,10 @@ export function VoxelScene({ debug }: ModuleSceneProps) {
     [grid, voxelSize, visibleLayers, sliceLayer],
   )
   useEffect(() => () => geometry.dispose(), [geometry])
+  // The painted night: rock under a roof is lit by the cave's life ('cave' rule reads vpData)
+  useMemo(() => geometry.setAttribute('vpData', underRoof(geometry)), [geometry])
+  const paintRock = usePaint('cave')
+  const paintGlow = usePaint('dab')
 
   // Live counts, as read-only fields in the panel: how much the "only visible faces"
   // rule saves. (Function form of useControls returns a `set` to update them.)
@@ -142,11 +148,11 @@ export function VoxelScene({ debug }: ModuleSceneProps) {
 
       <group position={[0, BASE_Y, 0]}>
         <mesh geometry={geometry}>
-          <meshStandardMaterial vertexColors roughness={0.9} polygonOffset polygonOffsetFactor={1} polygonOffsetUnits={1} />
+          <meshStandardMaterial ref={paintRock} vertexColors roughness={0.9} polygonOffset polygonOffsetFactor={1} polygonOffsetUnits={1} />
         </mesh>
 
         <points geometry={glow}>
-          <pointsMaterial map={texture} color={CAVE_GLOW} size={0.5} transparent depthWrite={false} blending={AdditiveBlending} toneMapped={false} />
+          <pointsMaterial ref={paintGlow} map={texture} color={CAVE_GLOW} size={0.5} transparent depthWrite={false} blending={AdditiveBlending} toneMapped={false} />
         </points>
 
         {debug && (

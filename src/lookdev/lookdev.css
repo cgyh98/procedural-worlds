@@ -1,0 +1,70 @@
+/* Look-dev gallery: isolated styles (prefixed ld-), nothing shared with the atlas UI. */
+.ld {
+  --ld-text: #e6f4ff;
+  --ld-dim: #7f93a8;
+  position: fixed;
+  inset: 0;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  background: var(--ld-bg, #02040a);
+  color: var(--ld-text);
+  font-family: 'Outfit', system-ui, sans-serif;
+  transition: background 0.6s;
+  overflow: hidden;
+}
+.ld-header { display: flex; align-items: center; gap: 18px; padding: 10px 18px; border-bottom: 1px solid rgba(255,255,255,0.08); }
+.ld-header h1 { font-size: 15px; font-weight: 400; letter-spacing: 0.08em; text-transform: uppercase; margin: 0; color: var(--ld-dim); }
+.ld-back { color: var(--ld-dim); text-decoration: none; font-size: 13px; }
+.ld-back:hover { color: var(--ld-text); }
+.ld-tabs { display: flex; gap: 6px; margin-left: auto; }
+.ld-tabs button, .ld-layout, .ld-close {
+  background: rgba(255,255,255,0.04); color: var(--ld-text); border: 1px solid rgba(255,255,255,0.12);
+  border-radius: 999px; padding: 6px 12px; font: inherit; font-size: 13px; cursor: pointer;
+}
+.ld-tabs button.on { border-color: var(--ld-accent); color: var(--ld-accent); box-shadow: 0 0 14px color-mix(in srgb, var(--ld-accent) 40%, transparent); }
+.ld-tabs kbd { font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: 11px; color: var(--ld-dim); margin-right: 4px; }
+.ld-layout { margin-left: 8px; }
+.ld-layout.on { border-color: var(--ld-accent); color: var(--ld-accent); }
+
+.ld-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; padding: 10px 18px; min-height: 0; }
+.ld-row.six { grid-template-rows: repeat(2, 1fr); }
+.ld-row.six figcaption { background: none; padding: 8px 12px; }
+.ld-row.six figcaption strong, .ld-row.six figcaption span { display: none; } /* same view everywhere: only the palette's name matters */
+.ld:has(.six) .ld-still { bottom: 136px; }
+
+.ld-card { position: relative; margin: 0; border-radius: 8px; overflow: hidden; border: 1px solid rgba(255,255,255,0.08); cursor: zoom-in; min-height: 0; background: #000; }
+.ld-card:hover { border-color: rgba(255,255,255,0.3); }
+.ld-card canvas { display: block; }
+.ld-card figcaption {
+  position: absolute; left: 0; right: 0; bottom: 0; padding: 10px 12px; pointer-events: none;
+  background: linear-gradient(transparent, rgba(0,0,0,0.6)); display: flex; flex-direction: column; gap: 2px;
+}
+.ld-card figcaption strong { font-weight: 500; font-size: 13px; }
+.ld-card figcaption span { font-size: 11px; color: var(--ld-dim); font-family: 'IBM Plex Mono', ui-monospace, monospace; }
+.ld-card figcaption em { font-style: normal; color: var(--ld-accent); font-size: 12px; }
+
+.ld-expanded { position: fixed; inset: 0; z-index: 5; background: var(--ld-bg); }
+.ld-card.expanded { position: absolute; inset: 0; border: 0; border-radius: 0; cursor: default; }
+.ld-close { position: absolute; top: 14px; right: 14px; z-index: 2; }
+
+.ld-notes { display: grid; grid-template-columns: 1fr 2fr auto; gap: 18px; align-items: start; padding: 12px 18px 16px; border-top: 1px solid rgba(255,255,255,0.08); }
+.ld-notes h2 { margin: 0; font-size: 16px; font-weight: 400; color: var(--ld-accent); }
+.ld-notes p { margin: 6px 0 0; font-size: 13px; color: var(--ld-dim); grid-column: 1; }
+.ld-notes ul { margin: 0; padding: 0 0 0 16px; font-size: 12px; color: var(--ld-text); line-height: 1.5; grid-column: 2; grid-row: 1 / span 2; }
+/* One row of tones per material */
+.ld-swatches { display: grid; grid-template-columns: repeat(2, auto); gap: 3px 16px; grid-column: 3; grid-row: 1 / span 2; }
+.ld-swatches div { display: flex; gap: 3px; align-items: center; }
+.ld-swatches span { width: 18px; height: 14px; border-radius: 3px; border: 1px solid rgba(255,255,255,0.15); }
+.ld-swatches small { width: 44px; color: var(--ld-dim); font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: 11px; }
+
+/* The hold-still button and the sliders */
+.ld-tabs button, .ld-layout { white-space: nowrap; }
+.ld-header { gap: 10px; overflow-x: auto; }
+.ld-still {
+  position: fixed; left: 50%; bottom: 150px; transform: translateX(-50%); z-index: 6;
+  background: rgba(6, 10, 30, 0.75); color: var(--ld-text); border: 1px solid rgba(255,255,255,0.2);
+  border-radius: 999px; padding: 8px 16px; font: inherit; font-size: 13px; cursor: pointer;
+}
+.ld:has(.ld-expanded) .ld-still { bottom: 18px; }
+.ld-still.on { border-color: var(--ld-accent2); color: var(--ld-accent2); }
+.ld-panel { position: fixed; right: 18px; top: 64px; width: 290px; z-index: 6; opacity: 0.94; }

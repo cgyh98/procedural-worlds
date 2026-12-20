@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
+import { paint, usePlate } from '../../style/paint/paint'
+import { shared } from '../../style/paint/shared'
 import { Color, Mesh, ShaderMaterial, UniformsLib, UniformsUtils, Vector3 } from 'three'
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -26,12 +28,15 @@ type Props = {
 }
 
 const DEFAULT_MOON = new Vector3(-0.42, 0.38, -0.82).normalize()
+const level = new Vector3()
 
 export function BayWater({ size, y, color = '#1f5aa0', opacity = 0.6, glint = 0.5, moonDir = DEFAULT_MOON, visible = true }: Props) {
   const ref = useRef<Mesh>(null)
+  const plate = usePlate()
+  // The painted night ('water' rule): ripples and moon path stay; the wake is painted as brushed light
   const material = useMemo(
     () =>
-      new ShaderMaterial({
+      paint(new ShaderMaterial({
         transparent: true,
         depthWrite: false,
         fog: true,
@@ -81,8 +86,8 @@ export function BayWater({ size, y, color = '#1f5aa0', opacity = 0.6, glint = 0.
             #include <fog_fragment>
           }
         `,
-      }),
-    [],
+      }), 'water', plate),
+    [plate],
   )
   useEffect(() => () => material.dispose(), [material])
 
@@ -98,7 +103,10 @@ export function BayWater({ size, y, color = '#1f5aa0', opacity = 0.6, glint = 0.
     u.uTime.value = clock.elapsedTime
     u.uFadeStart.value = size * 0.5
     u.uFadeEnd.value = size * 1.5
+    // The water's height, for the 'bay' paint rule (shallows and lagoons are measured from it)
+    if (ref.current) shared.vpLevel.value = ref.current.getWorldPosition(level).y
   })
+  useEffect(() => () => void (shared.vpLevel.value = -99), [])
 
   return (
     <mesh ref={ref} material={material} rotation={[-Math.PI / 2, 0, 0]} renderOrder={2} visible={visible} frustumCulled={false}>

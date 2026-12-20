@@ -5,6 +5,7 @@ import { createGlowTexture } from '../../lib/glowTexture'
 import { mulberry32 } from '../../lib/random'
 import { clock } from '../../clock/clock'
 import { decayFactor, disturbance } from '../../systems/excitation'
+import { usePaint } from '../../style/paint/paint'
 import { player } from '../../systems/player'
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -210,10 +211,12 @@ export function BayPlankton({ n, size, y, water, dist, count, speed, debug, exci
     }
   })
 
+  const paintDots = usePaint('dab') // the painted night: each plankton a soft point, coloured by how stirred it is
+
   return (
     <>
       <points ref={pointsRef} geometry={geometry} frustumCulled={false}>
-        <pointsMaterial map={texture} vertexColors size={pointSize} transparent depthWrite={false} blending={AdditiveBlending} toneMapped={false} />
+        <pointsMaterial ref={paintDots} map={texture} vertexColors size={pointSize} transparent depthWrite={false} blending={AdditiveBlending} toneMapped={false} />
       </points>
       {debug && (
         <lineSegments ref={arrowsRef} geometry={arrowGeometry} frustumCulled={false}>

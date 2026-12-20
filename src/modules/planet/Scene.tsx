@@ -6,7 +6,7 @@ import type { ModuleSceneProps } from '../types'
 import { createPerlin3D } from '../../lib/noise'
 import { useSeafloor } from '../seafloor/useSeafloor'
 import { Stars } from '../atmosphere/Stars'
-import { CoastGlow } from './CoastGlow'
+import { usePaint } from '../../style/paint/paint'
 import { sphereStats, triangleAreas, unitSphere, type SphereType } from './sphereGeometries'
 import { computeAngles, writeWrapped } from './planetMesh'
 import { Moon } from './Moon'
@@ -17,8 +17,8 @@ const R = 5 // planet radius
 type HeightSource = 'noise3d' | 'map'
 
 // Colours (cosmos-board palette): ocean by depth, islands sea-green → icy
-// Colours (cosmos-board palette): ocean by depth, islands sea-green → icy. The night
-// side adds glowing coasts (CoastGlow).
+// Colours (cosmos-board palette): ocean by depth, islands sea-green → icy. The painted
+// night (style/paint, rule 'planet') draws the coasts and makes the shallows glow on the night side.
 const OCEAN_SHALLOW = new Color('#1f64a8')
 const OCEAN_DEEP = new Color('#03061a')
 const LAND_LOW = new Color('#2f9f8c')
@@ -124,9 +124,13 @@ export function PlanetScene({ debug }: ModuleSceneProps) {
   }, [unit, angles, planet.source, planet.scale, planet.seed, seafloor])
 
   // 3. Displacement (only land rises; the ocean surface is flat) and colours
-  const { disp, colors } = useMemo(() => {
+  const { disp, colors, sea } = useMemo(() => {
     const disp = new Float32Array(heights.length)
     const colors = new Float32Array(heights.length * 3)
+    // For the painted night: height above (+) or below (−) the sea, per vertex. The colours
+    // JUMP at the coast (blue → green), which would draw every triangle's edge; a height
+    // crosses zero smoothly, so the paint can draw the coast inside each triangle.
+    const sea = new Float32Array(heights.length)
     const areas = debug ? triangleAreas(unit) : null
     let mean = 0
     if (areas) mean = areas.reduce((s, a) => s + a, 0) / areas.length
@@ -141,18 +145,22 @@ export function PlanetScene({ debug }: ModuleSceneProps) {
         c.copy(MEAN).lerp(r < 0 ? SMALL : LARGE, tt)
       } else if (e < 0) c.copy(OCEAN_SHALLOW).lerp(OCEAN_DEEP, Math.min(-e / (1 + planet.seaLevel), 1))
       else c.copy(LAND_LOW).lerp(LAND_HIGH, Math.min(e / Math.max(1 - planet.seaLevel, 0.01), 1))
+      sea[i] = e < 0 ? -Math.min(-e / (1 + planet.seaLevel), 1) * 1.2 : Math.min(e / Math.max(1 - planet.seaLevel, 0.01), 1) * 0.8
       colors.set([c.r, c.g, c.b], i * 3)
     }
-    return { disp, colors }
+    return { disp, colors, sea }
   }, [heights, unit, debug, planet.seaLevel, planet.relief])
 
   const geometry = useMemo(() => {
     const geo = new BufferGeometry()
     geo.setAttribute('position', new BufferAttribute(new Float32Array(unit.length), 3))
     geo.setAttribute('color', new BufferAttribute(colors, 3))
+    geo.setAttribute('vpData', new BufferAttribute(sea, 1)) // read by the 'planet' paint rule
     return geo
-  }, [unit, colors])
+  }, [unit, colors, sea])
   useEffect(() => () => geometry.dispose(), [geometry])
+  // The painted night: drawn coasts, sea depth in soft steps, shallows glowing on the night side
+  const paintPlanet = usePaint('planet')
   // Groups of soup vertices at the same spot on the sphere (for smooth shading)
   const shared = useMemo(() => sharedVertexGroups(unit), [unit])
 
@@ -232,10 +240,9 @@ export function PlanetScene({ debug }: ModuleSceneProps) {
           {debug ? (
             <meshBasicMaterial vertexColors side={DoubleSide} />
           ) : (
-            <meshStandardMaterial vertexColors roughness={0.8} side={DoubleSide} />
+            <meshStandardMaterial ref={paintPlanet} vertexColors roughness={0.8} side={DoubleSide} />
           )}
         </mesh>
-        <CoastGlow unit={unit} heights={heights} seaLevel={planet.seaLevel} radius={R} visible={!debug && planet.view === 'Planet'} />
         {debug && (
           <mesh geometry={geometry}>
             <meshBasicMaterial color="#ffb347" wireframe transparent opacity={0.18} />

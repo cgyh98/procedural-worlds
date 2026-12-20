@@ -6,6 +6,7 @@ import { FLOOR_Y } from './useSeafloor'
 import { createPaintedTerrainMaterial } from './paintedTerrainMaterial'
 import { useWorld } from '../../store/useWorld'
 import { exposure } from '../atmosphere/moonLight'
+import { usePaint, usePlate } from '../../style/paint/paint'
 
 export type TerrainLook = 'original' | 'painted'
 
@@ -42,6 +43,9 @@ export function Terrain({ heights, resolution, size, depth, relief, debug, color
   const painted = useMemo(() => createPaintedTerrainMaterial(), [])
   useEffect(() => () => painted.dispose(), [painted])
   const reliefNow = useRef(relief) // the animated value, chasing the `relief` target
+  // The painted night: the step decides how its terrain is drawn (a contour map in the
+  // Terrain step, the tide map in Tides & flood fill, moonlit planes everywhere else)
+  const paintTerrain = usePaint(usePlate()?.terrain ?? 'body')
 
   // Build the mesh data: positions from the heights, plus vertex colours, either the
   // depth ramp or (debug) the raw noise value as grayscale. Rebuilt only when inputs change.
@@ -79,6 +83,7 @@ export function Terrain({ heights, resolution, size, depth, relief, debug, color
       ) : (
         <mesh geometry={geometry}>
           <meshStandardMaterial
+            ref={paintTerrain}
             vertexColors
             roughness={0.95}
             metalness={0}

@@ -1,10 +1,12 @@
-import { useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { Color, LineSegments, type BufferAttribute } from 'three'
 import { decayFactor, disturbance } from '../../systems/excitation'
 import { night } from '../../systems/night'
 import { player } from '../../systems/player'
 import { clock as worldClock } from '../../clock/clock'
+import { usePlate } from '../../style/paint/paint'
+import { kelpRibbons } from './kelpRibbons'
 
 // One kelp strand: where it's rooted and how it moves.
 export type Strand = {
@@ -99,15 +101,27 @@ export function Kelp({ strands, sway, glow, recovery, lean = 0 }: KelpProps) {
     colAttr.needsUpdate = true
   })
 
+  // The painted night (below the water): the same strands drawn as painted ribbons with
+  // leaves, built on these very arrays; the 1-pixel lines are then hidden
+  const painted = usePlate()?.level === 'below'
+  const ribbons = useMemo(() => (painted ? kelpRibbons(buffers.pos, buffers.col) : null), [painted, buffers])
+  useEffect(() => () => {
+    ribbons?.geometry.dispose()
+    ;(ribbons?.material as { dispose?: () => void } | undefined)?.dispose?.()
+  }, [ribbons])
+
   return (
-    // key: new buffers when the number of strands changes. frustumCulled off because
-    // the bounding sphere is computed before the strands get their real positions.
-    <lineSegments ref={linesRef} key={vertexCount} frustumCulled={false}>
+    <>
+    {ribbons && <primitive object={ribbons} />}
+    {/* key: new buffers when the number of strands changes. frustumCulled off because
+        the bounding sphere is computed before the strands get their real positions. */}
+    <lineSegments ref={linesRef} key={vertexCount} frustumCulled={false} visible={!ribbons}>
       <bufferGeometry>
         <bufferAttribute attach="attributes-position" args={[buffers.pos, 3]} />
         <bufferAttribute attach="attributes-color" args={[buffers.col, 3]} />
       </bufferGeometry>
       <lineBasicMaterial vertexColors toneMapped={false} />
     </lineSegments>
+    </>
   )
 }

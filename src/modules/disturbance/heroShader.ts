@@ -1,5 +1,6 @@
 import { BackSide, ShaderMaterial, Vector3 } from 'three'
 import { PALETTE, color } from '../../style/palette'
+import { BELL_WAVE_GLSL, bellWaveUniforms } from '../../hero/bellWave'
 
 // ─────────────────────────────────────────────────────────────────────────────
 // The hero's painterly toon shader
@@ -26,11 +27,18 @@ import { PALETTE, color } from '../../style/palette'
 // uDebug shows a single layer on its own: 1 = lighting ramp, 2 = caustic mask, 3 = rim mask, 4 = brush.
 // ─────────────────────────────────────────────────────────────────────────────
 
-export type HeroShaderOptions = { hair?: boolean }
+// bellWave: the jellyfish bell's radius; when set, the vertex shader includes the
+// propulsion wave from hero/bellWave.ts so the painted bell pulses like the glow one.
+export type HeroShaderOptions = { hair?: boolean; bellWave?: number }
 
-export function createHeroMaterial({ hair = false }: HeroShaderOptions = {}) {
+// The vertex wave, spliced in after skinning (a no-op unless bellWave is set)
+const waveDecl = (r?: number) => (r ? BELL_WAVE_GLSL : '')
+const waveApply = (r?: number) => (r ? 'float bellLat; transformed = bellWave(transformed, bellLat);' : '')
+
+export function createHeroMaterial({ hair = false, bellWave }: HeroShaderOptions = {}) {
   return new ShaderMaterial({
     uniforms: {
+      ...(bellWave ? bellWaveUniforms(bellWave) : {}),
       uShadow: { value: color(PALETTE.cobalt) },
       uDeep: { value: color(PALETTE.ultramarine) },
       uMid: { value: color(hair ? PALETTE.periwinkle : PALETTE.softViolet) },
@@ -56,6 +64,7 @@ export function createHeroMaterial({ hair = false }: HeroShaderOptions = {}) {
       // bones (USE_SKINNING is defined automatically); on a plain mesh they do nothing.
       #include <common>
       #include <skinning_pars_vertex>
+      ${waveDecl(bellWave)}
       varying vec3 vWorldPos;
       varying vec3 vWorldNormal;
       varying vec3 vBodyPos; // position in the bind pose: the brush texture sticks to the body
@@ -65,6 +74,7 @@ export function createHeroMaterial({ hair = false }: HeroShaderOptions = {}) {
         #include <skinnormal_vertex>
         #include <begin_vertex>
         #include <skinning_vertex>
+        ${waveApply(bellWave)}
         vBodyPos = position;
         vec4 world = modelMatrix * vec4(transformed, 1.0);
         vWorldPos = world.xyz;
@@ -175,10 +185,11 @@ export function createHeroMaterial({ hair = false }: HeroShaderOptions = {}) {
 // about the same width on screen near or far. A little noise varies the width along
 // the body, like a hand-drawn line.
 // ─────────────────────────────────────────────────────────────────────────────
-export function createOutlineMaterial() {
+export function createOutlineMaterial({ bellWave }: { bellWave?: number } = {}) {
   return new ShaderMaterial({
     side: BackSide,
     uniforms: {
+      ...(bellWave ? bellWaveUniforms(bellWave) : {}),
       uColor: { value: color(PALETTE.navy).lerp(color(PALETTE.ultramarine), 0.45) }, // ink: dark blue, not black
       uWidth: { value: 0.0028 },
       uExposure: { value: 1 },
@@ -186,13 +197,15 @@ export function createOutlineMaterial() {
     vertexShader: /* glsl */ `
       #include <common>
       #include <skinning_pars_vertex>
+      ${waveDecl(bellWave)}
       uniform float uWidth;
-            void main() {
+      void main() {
         #include <skinbase_vertex>
         #include <beginnormal_vertex>
         #include <skinnormal_vertex>
         #include <begin_vertex>
         #include <skinning_vertex>
+        ${waveApply(bellWave)}
         vec4 mv = modelViewMatrix * vec4(transformed, 1.0);
         vec3 nView = normalize(normalMatrix * objectNormal);
         // Hand-drawn feel: the width swells and thins gently (75%–125%) along the body

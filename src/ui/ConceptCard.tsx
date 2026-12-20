@@ -8,7 +8,8 @@ import { useUi } from './useUi'
 // "More" (remembered across steps):
 //   What moves the light, and what hides it?     (the chapter's question: Outfit Light, moon gold)
 //   one line: what you're seeing                 (body)
-//   [More] legend · the real thing · how it's made · the long explanation · where in the atlas
+//   TECHNIQUES  how it’s made                    (mono label + small text: the how, always shown)
+//   [More] legend · the real thing · the long explanation · where in the atlas
 // Three text styles only: the question (voice), body, and Plex Mono for labels.
 // The legend shows in the compact card only in debug views, which need their key.
 export function ConceptCard({ module, debug }: { module: WorldModule; debug: boolean }) {
@@ -29,6 +30,14 @@ export function ConceptCard({ module, debug }: { module: WorldModule; debug: boo
     <aside className={detailsOpen ? 'concept-card open' : 'concept-card'}>
       {chapter && <p className="concept-question">{chapter.question}</p>}
       <p className="concept-line">{module.concept}</p>
+      {/* How it's made, always visible: the WHAT (line above) and the HOW (techniques)
+          say different things, so neither repeats the other */}
+      {module.techniques && (
+        <p className="concept-how">
+          <span className="concept-label">Techniques</span>
+          {module.techniques}
+        </p>
+      )}
 
       {showLegend && (
         <ul className="legend">
@@ -48,11 +57,6 @@ export function ConceptCard({ module, debug }: { module: WorldModule; debug: boo
               <span className="concept-label">The real thing:</span> {module.real}
             </p>
           )}
-          {module.techniques && (
-            <p>
-              <span className="concept-label">How it’s made:</span> {module.techniques}
-            </p>
-          )}
           <p>{module.about}</p>
           <p className="concept-where">{where}{debug && module.debugLegend ? ' · debug view' : ''}</p>
         </div>
@@ -60,7 +64,7 @@ export function ConceptCard({ module, debug }: { module: WorldModule; debug: boo
 
       {!recording && (
         <button className="concept-more" onClick={() => setDetailsOpen(!detailsOpen)} aria-expanded={detailsOpen}>
-          {detailsOpen ? 'Less' : 'More: the real thing, how it’s made'}
+          {detailsOpen ? 'Less' : 'More: the real thing'}
         </button>
       )}
     </aside>

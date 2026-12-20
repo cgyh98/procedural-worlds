@@ -32,7 +32,7 @@ export function DisturbanceScene({ debug }: ModuleSceneProps) {
     },
     style: {
       label: 'jellyfish style',
-      value: 'glow' as JellyStyle,
+      value: 'painted' as JellyStyle,
       options: { Glow: 'glow', 'Painted illustration': 'painted' } as Record<string, JellyStyle>,
       hint: 'How the jellyfish is drawn (same body and motion). Glow: additive glowing bell and thin light tentacles. Painted illustration: the moon child\'s art direction: toon-shaded bell (soft steps, blue shadows, peach highlight, cyan rim, caustics) with an ink outline, and ribbon tentacles in the palette.',
       render: (get) => get('Player body.body') === 'jellyfish',

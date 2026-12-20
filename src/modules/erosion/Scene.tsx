@@ -7,6 +7,7 @@ import { useSeafloor, FLOOR_Y } from '../seafloor/useSeafloor'
 import { buildTerrainGeometry } from '../seafloor/terrainGeometry'
 import { mulberry32 } from '../../lib/random'
 import { simulateDroplet, type ErosionParams } from './erosion'
+import { usePaint } from '../../style/paint/paint'
 import { bayTerrain } from '../../systems/bayTerrain'
 
 // Same cobalt depth ramp as the seafloor, kept short here
@@ -81,9 +82,14 @@ export function ErosionScene({ debug }: ModuleSceneProps) {
   const geometry = useMemo(() => {
     const geo = buildTerrainGeometry(original, n, size)
     geo.setAttribute('color', new Float32BufferAttribute(new Float32Array(n * n * 3), 3))
+    // For the painted night ('sediment' rule): the height each point STARTED at. Comparing it
+    // with the height now shows what the flows carved away (lower) and where they dropped
+    // their sediment (higher): pale sand, darker channels
+    geo.setAttribute('vpData', new Float32BufferAttribute(original.slice(), 1))
     return geo
   }, [original, n, size])
   useEffect(() => () => geometry.dispose(), [geometry])
+  const paintSediment = usePaint('sediment')
 
   useEffect(() => {
     working.current = original.slice()
@@ -185,7 +191,7 @@ export function ErosionScene({ debug }: ModuleSceneProps) {
       <ambientLight intensity={0.25} color="#3a5a80" />
       <group ref={groupRef} position={[0, FLOOR_Y, 0]}>
         <mesh ref={meshRef} geometry={geometry}>
-          <meshStandardMaterial vertexColors roughness={0.95} />
+          <meshStandardMaterial ref={paintSediment} vertexColors roughness={0.95} />
         </mesh>
       </group>
       {debug && (

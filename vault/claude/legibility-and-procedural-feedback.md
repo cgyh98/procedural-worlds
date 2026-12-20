@@ -94,3 +94,14 @@ Ranked from the strongest proof to the most detailed explanation:
   - lab lighting;
   - seed sharing through Firebase;
   - chunk streaming.
+
+## Applied (2026-12-02)
+
+The middle ground between the first reel (a lot of text, often repeated) and the second (too little), applied in the app:
+- **The card:** the step's label now shows three things, each with a different job:
+  - the question;
+  - the concept line (*what* you're seeing);
+  - a **techniques** line (*how* it's made), from each module's `techniques`.
+- **More** now holds only the real thing, the long explanation and where the step sits in the atlas.
+- **Debug views** still add their colour legend to the card.
+- The reel itself wasn't re-recorded: it was already submitted.

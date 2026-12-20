@@ -4,6 +4,7 @@ import { AdditiveBlending, DoubleSide, Group, Mesh, ShaderMaterial } from 'three
 import { player } from '../../systems/player'
 import { useWorld } from '../../store/useWorld'
 import { mulberry32 } from '../../lib/random'
+import { usePaintMaterial } from '../../style/paint/paint'
 import { PALETTE, color } from '../../style/palette'
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -83,6 +84,7 @@ export function GodRays({ strength = 1 }: { strength?: number }) {
     [],
   )
   useEffect(() => () => material.dispose(), [material])
+  usePaintMaterial(material, 'ray') // the painted night: pale shafts tinted towards turquoise
 
   useFrame(({ clock }) => {
     const group = groupRef.current

@@ -14,6 +14,7 @@ import { bayWater } from '../../systems/bayTerrain'
 import { erodeFully } from '../erosion/erosion'
 import { mulberry32 } from '../../lib/random'
 import { BayPlankton } from './BayPlankton'
+import { usePaint } from '../../style/paint/paint'
 import { BayWater } from '../seafloor/BayWater'
 
 const BAY = new Color('#7ff0c0') // enclosed water: where the bioluminescent bays glow
@@ -220,6 +221,7 @@ export function BiomesScene({ debug }: ModuleSceneProps) {
 
   const texture = useMemo(() => createGlowTexture(), [])
   const sparkleMat = useRef<PointsMaterial>(null)
+  const paintSparkle = usePaint('dab')
   useFrame(({ clock }) => {
     if (sparkleMat.current) sparkleMat.current.opacity = 0.65 + 0.35 * Math.sin(clock.elapsedTime * 2.2) // a gentle pulse
   })
@@ -249,7 +251,7 @@ export function BiomesScene({ debug }: ModuleSceneProps) {
           />
           <points geometry={sparkles}>
             <pointsMaterial
-              ref={sparkleMat}
+              ref={(m: PointsMaterial | null) => { sparkleMat.current = m; paintSparkle(m) }}
               map={texture}
               color={BAY_GLOW}
               size={0.85}

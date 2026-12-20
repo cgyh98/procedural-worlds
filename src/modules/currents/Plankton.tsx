@@ -8,6 +8,7 @@ import { decayFactor, disturbance } from '../../systems/excitation'
 import { night } from '../../systems/night'
 import { sea } from '../../systems/sea'
 import type { VectorField } from './fields'
+import { usePaint } from '../../style/paint/paint'
 import type { SimClock } from './Scene'
 
 // Glow colours (palette from the cosmos board: electric blue → cyan-white).
@@ -141,6 +142,8 @@ export function Plankton({ field, clock, count, boxSize, pointSize, restGlow, fl
     colAttr.needsUpdate = true
   })
 
+  // The painted night: each plankton a soft point; its colour (= excitation) picks the hue
+  const paintDots = usePaint('dab')
   return (
     // `key` rebuilds the geometry when the arrays are replaced (count/box/seed change)
     // frustumCulled={false}: the points travel with the player, so the bounding sphere
@@ -151,6 +154,7 @@ export function Plankton({ field, clock, count, boxSize, pointSize, restGlow, fl
         <bufferAttribute attach="attributes-color" args={[colors, 3]} />
       </bufferGeometry>
       <pointsMaterial
+        ref={paintDots}
         map={texture}
         size={pointSize}
         sizeAttenuation // farther points draw smaller, like real perspective

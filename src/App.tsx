@@ -1,8 +1,11 @@
 import { useCallback, useEffect, useRef } from 'react'
 import { Canvas, useThree } from '@react-three/fiber'
 import { OrbitControls } from '@react-three/drei'
-import { EffectComposer, Bloom, Noise } from '@react-three/postprocessing'
-import { BlendFunction } from 'postprocessing'
+import { EffectComposer, Bloom, Noise, ToneMapping } from '@react-three/postprocessing'
+import { BlendFunction, ToneMappingMode } from 'postprocessing'
+import { PlateContext } from './style/paint/paint'
+import { PLATES } from './style/paint/plates'
+import { PaintDriver } from './style/paint/PaintDriver'
 import { Leva, useControls } from 'leva'
 import { findModule } from './modules/registry'
 import { useWorld } from './store/useWorld'
@@ -55,6 +58,8 @@ const DEFAULT_CAMERA: [number, number, number] = [11, 7, 15]
 // camera controls, debug toggle) and swaps in the active module's scene.
 function App() {
   const activeModule = findModule(useWorld((s) => s.activeModuleId))
+  // The painted night (src/style/paint/): how this step is painted (null = not painted)
+  const plate = PLATES[activeModule.id] ?? null
   const { Scene, Overlay } = activeModule
 
   // Shared controls, shown above each module's own sliders.
@@ -96,20 +101,23 @@ function App() {
   // Bloom is how all glow in the project is made: bright pixels get blurred and added
   // back on top of the image, so they bleed light into their surroundings.
   // Much cheaper than a real light per organism.
+  // The painted night's values (chosen in the Style lab, 12-18): soft bloom from brightness 1,
+  // ACES tone mapping (bright colours roll off to white, like film), no film grain
+  // (the painted materials carry their own paper grain).
   const glow = useControls('Glow', {
-    intensity: { value: 1.5, min: 0, max: 5, step: 0.05, hint: 'Bloom strength: how much bright things bleed light around them.' },
+    intensity: { value: 0.8, min: 0, max: 5, step: 0.05, hint: 'Bloom strength: how much bright things bleed light around them.' },
     threshold: {
-      value: 0.8, min: 0, max: 2, step: 0.01,
+      value: 1, min: 0, max: 2, step: 0.01,
       hint: 'Only pixels brighter than this glow. Raise it so only the most stirred-up plankton bloom.',
     },
     grain: {
-      value: 0.12, min: 0, max: 0.6, step: 0.01,
-      hint: 'Paper / print grain over the whole frame (overlay blend), so it feels painted or printed rather than digital-clean. 0 = off.',
+      value: 0, min: 0, max: 0.6, step: 0.01,
+      hint: 'Film grain over the whole frame (overlay blend): moving noise, also on the glow. The painted materials already have a still paper grain, so it starts at 0.',
     },
   }, { collapsed: true, order: 11 })
 
   return (
-    <div className={['app', recording && 'recording', adjustOpen && 'adjusting'].filter(Boolean).join(' ')}>
+    <div className={['app', recording && 'recording', adjustOpen && 'adjusting', ].filter(Boolean).join(' ')}>
       <Gauge module={activeModule} debug={debug} />
 
       {/* <Canvas> creates the three.js renderer, scene and camera for us,
@@ -124,7 +132,12 @@ function App() {
 
         {/* The active tab. `key` makes React fully unmount the old scene and mount the new one
             when the tab changes, so each module starts clean and its sliders leave the panel. */}
-        <Scene key={`scene-${activeModule.id}-${take}`} debug={debug} />
+        {/* PlateContext tells the scene's materials how this step is painted (usePaint). */}
+        <PlateContext.Provider value={plate}>
+          <Scene key={`scene-${activeModule.id}-${take}`} debug={debug} />
+        </PlateContext.Provider>
+        {/* After the scene (same key), so its frame update runs last: time, trail, the water colour below */}
+        <PaintDriver key={`paint-${activeModule.id}-${take}`} plate={plate} debug={debug} />
         {/* The clock: advances time in nights and writes the global moon phase (the moon conducts). */}
         <ClockDriver />
         {/* The journey: soft camera moves between the four levels (moon · bay · surface · below) */}
@@ -136,7 +149,8 @@ function App() {
 
         {/* Post-processing: runs after the scene is drawn, on the finished image. */}
         <EffectComposer>
-          <Bloom mipmapBlur intensity={glow.intensity} luminanceThreshold={glow.threshold} luminanceSmoothing={0.2} />
+          <Bloom mipmapBlur intensity={glow.intensity} luminanceThreshold={glow.threshold} luminanceSmoothing={0.25} />
+          <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
           {/* Grain: per-pixel random noise, blended as an overlay (art direction: printed / painted feel).
               Lower in record mode: video compression turns heavy grain into blocky mush. */}
           <Noise premultiply blendFunction={BlendFunction.OVERLAY} opacity={recording ? Math.min(glow.grain, 0.04) : glow.grain} />

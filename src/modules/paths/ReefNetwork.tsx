@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { Line } from '@react-three/drei'
-import { AdditiveBlending, BufferGeometry, Color, Float32BufferAttribute, Points, type BufferAttribute } from 'three'
+import { AdditiveBlending, BufferGeometry, Color, Float32BufferAttribute, Points, type BufferAttribute, type Material } from 'three'
 import { createGlowTexture } from '../../lib/glowTexture'
+import { usePaint } from '../../style/paint/paint'
 
 export type Route = {
   points: [number, number, number][] // smoothed, lifted above the terrain
@@ -26,18 +27,21 @@ type ReefNetworkProps = {
 // Draws the network: glowing reef nodes, routes as thin filaments, and sparks that
 // travel along the routes (the migration, animated).
 export function ReefNetwork({ nodes, routes, sparksPerRoute, speed }: ReefNetworkProps) {
+  // The painted night ('glow' rule): reefs and routes stay cool, turquoise to pale
+  // (amber is kept for the strongest disturbance)
+  const paintGlow = usePaint('glow')
   return (
     <>
       {nodes.map((p, i) => (
         <mesh key={i} position={p}>
           <sphereGeometry args={[0.35, 16, 12]} />
-          <meshBasicMaterial color={REEF} toneMapped={false} />
+          <meshBasicMaterial ref={paintGlow} color={REEF} toneMapped={false} />
         </mesh>
       ))}
       {routes.map((r, i) =>
         r.points.length > 1 ? (
           // drei's <Line> draws real-width lines (plain WebGL lines are always 1px)
-          <Line key={i} points={r.points} color={ROUTE} lineWidth={1.5} toneMapped={false} transparent opacity={0.8} />
+          <Line key={i} ref={(l: { material: Material } | null) => paintGlow(l?.material ?? null)} points={r.points} color={ROUTE} lineWidth={1.5} toneMapped={false} transparent opacity={0.8} />
         ) : null,
       )}
       <Sparks routes={routes} perRoute={sparksPerRoute} speed={speed} />
@@ -52,6 +56,7 @@ export function ReefNetwork({ nodes, routes, sparksPerRoute, speed }: ReefNetwor
 function Sparks({ routes, perRoute, speed }: { routes: Route[]; perRoute: number; speed: number }) {
   const pointsRef = useRef<Points>(null)
   const texture = useMemo(() => createGlowTexture(), [])
+  const paintSparks = usePaint('dab') // one colour for all = always glowing, so they stay turquoise
   const count = routes.length * perRoute
   const geometry = useMemo(() => {
     const geo = new BufferGeometry()
@@ -83,6 +88,7 @@ function Sparks({ routes, perRoute, speed }: { routes: Route[]; perRoute: number
   return (
     <points ref={pointsRef} geometry={geometry} frustumCulled={false}>
       <pointsMaterial
+        ref={paintSparks}
         map={texture}
         color={SPARK}
         size={0.45}

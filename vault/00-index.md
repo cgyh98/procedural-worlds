@@ -4,6 +4,8 @@
 
 **Start here:** [[procedural-atlas-overview]] (one card per experiment) · [[eli5-project-so-far]] (simple explanations)
 
+**Final documentation:** the repository's `README.md` (table of contents) and `docs/` (plain Markdown, so it reads on GitHub)
+
 ## Journal
 - [[2026-10-04]]: project setup and concept
 - [[2026-10-05]]: seafloor map, presentation prep
@@ -17,6 +19,7 @@
 - [[2026-11-26]]: the descent, level by level (moon → bay → water)
 - [[2026-11-28]]: feedback: back to the first-iteration dive and bay; four levels, the kayak, polish, art crit
 - [[2026-11-29]]: you are the disturbance at both scales (surface + below)
+- [[2026-12-19]]: final submission: README + docs, measured again
 
 ## Concepts
 - [[moon-clock]]: one clock in nights drives the moon phase; timeline + score (the moon conducts, step 1)
@@ -49,6 +52,7 @@
 - [[remove-scene-shell]] (accepted): Scene shell tab removed; modules 1–3 are the atlas itself
 - [[atlas-chapters]] (accepted, chapters superseded): two-level tab bar, presenter keys, record mode, presets
 - [[depth-gauge-ui]] (accepted): one vertical depth gauge (moon → bay → surface → below → ✦) replaces the tab bar, rail and card; bioluminescent palette, Outfit Light + Plex Mono
+- [[painted-night-style]]: the atlas's look (decided 12-18): painted night per level, ported into the modules (`src/style/paint/`)
 - [[journey-levels]] (accepted): four levels (moon · bay · surface · below) on a scale rail, you choose when to move, soft moves, play-the-journey; the kayak at the surface
 - [[one-place-and-the-descent]] (superseded by journey-levels): every step after the bay happens in the bay (bathymetric exaggeration); Enter = the Powers of Ten descent from the planet into the water
 - [[atlas-story-chapters]] (accepted): one phenomenon from the moon down; chapters as questions, labs as numbered steps, museum labels, syllabus index
@@ -59,10 +63,19 @@ See "Open questions" in `CLAUDE.md`.
 ## Claude write-ups
 - [[video-plan]]: the final review reel (≈3 min): shot list with steps, keys, presets and timings; recording keys; edit and schedule
 - [[ui-feedback-plan]]: plan for the canvas comments (Inter, no mono, elegant display sans, hierarchy + icons, small radii, timeline padding, one slider style)
+- [[presentation-script]]: what to say over the reel at the final presentation, timed to its cuts, about procedurality (~440 words)
 - [[legibility-and-procedural-feedback]]: feedback after the reel: what makes the atlas harder to read, and how to show that the world is procedural (seeds, sweeps, pipeline, rules on screen)
 - [[caption-copy]]: copywriter's review of the level captions and chapter questions, with rewrites and four ways to show them
 - [[ui-directions]]: four UI redesign directions (atlas book, cinematic, depth gauge, field notebook) with mockups
+- [[portfolio-ui-and-copy-review]]: UX and copy review before publishing to a portfolio: three simpler, image-first UI options (pick: "the night | the system"), a current → proposed copy table and an About layer
 - [[art-crit-2026-11-28]]: art-school crit of the four levels: one lighting rule, the kayak as a silhouette, values, the planet, UI weight, typography, composition
+- [[hero-assets]]: the kayak and jellyfish as reusable hero bodies (lofted hull, bell wave, Verlet chains) shared by the atlas and the gallery
+- [[velvet-atlas-preview]]: every section of the atlas in the First velvet look (`?look=velvet`), and what the port must solve
+- [[blend-live-and-velvet]]: the middle version: live colours with painted touches above the water, velvet colours below, finer plankton; the Style lab (sliders, presets, A/B on B) to balance the two styles
+- [[velvet-palettes]]: six palettes for the chosen Velvet style, four of them natural
+- [[velvet-disturbance-sample]]: the built sample: how light is earned, what changed from the plan, what to decide
+- [[velvet-disturbance-plan]]: plan to tune Velvet Painted Night so light is earned by disturbance, with three palette options and a sample build
+- [[lookdev-gallery]]: isolated `?lookdev=true` page for trying palettes on the chosen Velvet style, in planet, surface and dive views
 - [[polish-plan]]: polishing each level and the joins before the 12-02 recording, the shot list, and next steps for exhibition and portfolio
 - [[descent-feedback-plan]]: four levels (moon · bay · surface · below), each at its best quality, you choose when to change scale; kayak as the surface connector
 - [[atlas-structure-brainstorm]]: one phenomenon from the moon to the seafloor; descent spine, chapters as questions, merges, format

@@ -9,6 +9,7 @@ import { player } from '../../../systems/player'
 import { bayWaterY } from '../../../systems/bayTerrain'
 import { decayFactor, disturbance } from '../../../systems/excitation'
 import { createGlowTexture } from '../../../lib/glowTexture'
+import { usePaint } from '../../../style/paint/paint'
 import { FlashlightFish } from './FlashlightFish'
 
 const CAVE_LIFE = new Color(0.35, 2.0, 1.25) // sea-green life on the cave walls
@@ -164,15 +165,19 @@ export function CaveOutcrop({ debug }: { debug: boolean }) {
     return [[CHAMBER.x, CHAMBER.y, CHAMBER.z], t.to, out].map(([x, y, z]) => toWorld(x, y, z, new Vector3()))
   }, [toWorld])
 
+  // The painted night: the rock as painted planes, the cave life as soft points
+  const paintRock = usePaint('body')
+  const paintLife = usePaint('dab')
+
   return (
     <>
       <group position={[place.x, place.y + CAVE.bottom, place.z]} rotation={[0, place.angle, 0]}>
         <mesh geometry={geometry}>
-          <meshStandardMaterial vertexColors roughness={1} />
+          <meshStandardMaterial ref={paintRock} vertexColors roughness={1} />
         </mesh>
       </group>
       <points ref={lifeRef} geometry={life} frustumCulled={false}>
-        <pointsMaterial map={texture} vertexColors size={0.32} transparent depthWrite={false} blending={AdditiveBlending} toneMapped={false} />
+        <pointsMaterial ref={paintLife} map={texture} vertexColors size={0.32} transparent depthWrite={false} blending={AdditiveBlending} toneMapped={false} />
       </points>
       <FlashlightFish path={fishPath} debug={debug} />
     </>

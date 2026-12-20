@@ -7,7 +7,11 @@ import { create } from 'zustand'
 
 // The URL hash (#currents, #world…) remembers which tab is open, so a reload
 // or a shared link lands on the same module. Handy during the presentation.
-const readHash = () => window.location.hash.replace('#', '')
+// No hash (the landing page) = the cover, the Ocean planet. It has to be the real id, not
+// '': the journey asks "which level am I on?" with this id, and '' read as "a lab step",
+// so ↓ on the landing page went to the moon again instead of down to the bay.
+const LANDING = 'planet'
+const readHash = () => window.location.hash.replace('#', '') || LANDING
 
 type WorldState = {
   activeModuleId: string

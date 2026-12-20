@@ -10,6 +10,7 @@ import { RevealLight } from './RevealLight'
 import { useClock } from '../../clock/useClock'
 import { night } from '../../systems/night'
 import { caves } from '../../systems/caves'
+import { usePaintMaterial } from '../../style/paint/paint'
 import { sea } from '../../systems/sea'
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -96,6 +97,7 @@ export function Atmosphere() {
     [],
   )
   useEffect(() => () => material.dispose(), [material])
+  usePaintMaterial(material, 'dome') // the painted night: the water's vertical light, in the painted night's blues
 
   // Give the background and fog colours back when the dive scene unmounts (lab tabs keep theirs).
   useEffect(() => {

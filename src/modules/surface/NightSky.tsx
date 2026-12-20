@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
-import { AdditiveBlending, BackSide, CanvasTexture, Color, Mesh, ShaderMaterial, SRGBColorSpace, type Sprite } from 'three'
+import { BackSide, CanvasTexture, Color, Mesh, ShaderMaterial, SRGBColorSpace, type Sprite } from 'three'
 import { Stars } from '../atmosphere/Stars'
-import { createGlowTexture } from '../../lib/glowTexture'
+import { paint, usePlate } from '../../style/paint/paint'
 import { useWorld } from '../../store/useWorld'
 import { clock, isWaxing } from '../../clock/clock'
 import { MOON_SKY_DIR } from './sky'
@@ -38,9 +38,11 @@ function drawMoon(ctx: CanvasRenderingContext2D, lit: number, waxing: boolean) {
 
 export function NightSky() {
   const dome = useRef<Mesh>(null)
+  const plate = usePlate()
+  // The painted night ('nightSky' rule): a deeper blue in soft strips, a faint glow round the moon
   const material = useMemo(
     () =>
-      new ShaderMaterial({
+      paint(new ShaderMaterial({
         side: BackSide,
         depthWrite: false,
         fog: false,
@@ -64,8 +66,8 @@ export function NightSky() {
             #include <colorspace_fragment>
           }
         `,
-      }),
-    [],
+      }), 'nightSky', plate),
+    [plate],
   )
   useEffect(() => () => material.dispose(), [material])
 
@@ -78,9 +80,7 @@ export function NightSky() {
     return { canvas: cv, texture: tex }
   }, [])
   useEffect(() => () => texture.dispose(), [texture])
-  const glow = useMemo(() => createGlowTexture(), [])
   const drawn = useRef({ lit: -1, waxing: true })
-  const haloRef = useRef<Sprite>(null)
   const moonRef = useRef<Sprite>(null)
 
   useFrame(({ camera }) => {
@@ -94,7 +94,6 @@ export function NightSky() {
       if (face) face.needsUpdate = true
       drawn.current = { lit, waxing }
     }
-    if (haloRef.current) haloRef.current.material.opacity = 0.1 + 0.4 * lit
   })
 
   const moonPos = MOON_SKY_DIR.clone().multiplyScalar(MOON_DISTANCE).toArray() as [number, number, number]
@@ -106,9 +105,6 @@ export function NightSky() {
       <Stars radius={150} count={1400} upperOnly />
       <sprite ref={moonRef} position={moonPos} scale={[7, 7, 1]} renderOrder={-1}>
         <spriteMaterial map={texture} transparent depthWrite={false} fog={false} />
-      </sprite>
-      <sprite ref={haloRef} position={moonPos} scale={[26, 26, 1]} renderOrder={-2}>
-        <spriteMaterial map={glow} color="#bcd0ff" transparent opacity={0.3} depthWrite={false} blending={AdditiveBlending} fog={false} />
       </sprite>
     </>
   )

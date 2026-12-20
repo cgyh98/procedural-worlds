@@ -10,11 +10,13 @@ import { BayPlankton } from '../biomes/BayPlankton'
 import { bayWater } from '../../systems/bayTerrain'
 import { clock } from '../../clock/clock'
 import { Kayak } from './Kayak'
+import { KayakLight } from './KayakLight'
 import { NightSky } from './NightSky'
 import { MOON_SKY_DIR } from './sky'
 import { BayWater } from '../seafloor/BayWater'
 import { night } from '../../systems/night'
 import { useWorld } from '../../store/useWorld'
+
 
 // The surface level: the same bay as the Tides & flood fill view (same terrain, same
 // water level and tide, same tide-borne plankton), seen from a kayak on the water at
@@ -29,7 +31,13 @@ export function SurfaceScene({ debug }: ModuleSceneProps) {
       value: 14000, min: 1000, max: 30000, step: 500,
       hint: 'How many dinoflagellates float in the bay. They drift with the tidal current; the kayak stirs the ones near it into light, and the trapped ones in enclosed lagoons glow on their own.',
     },
+    body: {
+      value: 'sculpted',
+      options: { 'drawn in light, with paddler': 'light', 'sculpted hull': 'sculpted' },
+      hint: 'How the kayak is drawn. In light: translucent glowing shells and a glowing paddler, like the jellyfish below. Sculpted: a solid plank hull with a glowing edge (in the blend: drawn like the painted jellyfish, in the live colours; each stroke sends a pulse of light out from the paddler).',
+    },
   }, { order: -1 })
+  const KayakStyle = ui.body === 'light' ? KayakLight : Kayak
 
   // The water level in height units: mean + range × tide (from the clock), as in the
   // flood fill step. The flood fill re-runs when it moves a 0.01 step.
@@ -144,7 +152,7 @@ export function SurfaceScene({ debug }: ModuleSceneProps) {
         layer={0}
         pointSize={0.11}
       />
-      <Kayak isWater={isWater} waterY={waterY} groundY={groundY} downhill={downhill} start={start} />
+      <KayakStyle isWater={isWater} waterY={waterY} groundY={groundY} downhill={downhill} start={start} />
     </>
   )
 }

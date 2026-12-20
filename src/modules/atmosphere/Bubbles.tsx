@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { BufferAttribute, BufferGeometry, CanvasTexture, Float32BufferAttribute, Points, ShaderMaterial } from 'three'
 import { player } from '../../systems/player'
+import { usePaintMaterial } from '../../style/paint/paint'
 import { mulberry32 } from '../../lib/random'
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -91,6 +92,7 @@ export function Bubbles({ amount = 1 }: { amount?: number }) {
     })
   }, [])
   useEffect(() => () => material.dispose(), [material])
+  usePaintMaterial(material, 'bubble') // the painted night: pale, smaller, half transparent
 
   useFrame(({ clock }, delta) => {
     const points = pointsRef.current

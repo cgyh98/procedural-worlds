@@ -8,6 +8,7 @@ import { buildTerrainGeometry } from '../seafloor/terrainGeometry'
 import { FLOOR_Y, type Seafloor } from '../seafloor/useSeafloor'
 import { causticsFragmentShader, causticsVertexShader, createCausticsUniforms } from './causticsShader'
 import type { CausticsSettings } from './useCaustics'
+import { usePaint } from '../../style/paint/paint'
 import { night } from '../../systems/night'
 
 // The caustics, drawn as a second copy of the seafloor's shape right on top of it.
@@ -16,6 +17,7 @@ import { night } from '../../systems/night'
 export function CausticsLayer({ seafloor, settings, debug }: { seafloor: Seafloor; settings: CausticsSettings; debug: boolean }) {
   const groupRef = useRef<Group>(null)
   const materialRef = useRef<ShaderMaterial>(null)
+  const paintWeb = usePaint('web') // the painted night: the caustic web in pale moonlight, in soft steps
   const reliefNow = useRef(seafloor.is2D ? 0 : 1)
 
   const geometry = useMemo(
@@ -59,7 +61,7 @@ export function CausticsLayer({ seafloor, settings, debug }: { seafloor: Seafloo
       {/* renderOrder 1: draw after the terrain, so there's something to add light to */}
       <mesh geometry={geometry} renderOrder={1}>
         <shaderMaterial
-          ref={materialRef}
+          ref={(m: ShaderMaterial | null) => { materialRef.current = m; paintWeb(m) }}
           args={[{ uniforms, vertexShader: causticsVertexShader, fragmentShader: causticsFragmentShader }]}
           fog // ask three.js to feed the fog uniforms
           transparent

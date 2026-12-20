@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
-import { AdditiveBlending, BufferGeometry, Color, DoubleSide, Float32BufferAttribute, Group, Points, Vector3, type BufferAttribute } from 'three'
+import { AdditiveBlending, BufferGeometry, Float32BufferAttribute, Points, Vector3, type BufferAttribute } from 'three'
 import { createGlowTexture } from '../../lib/glowTexture'
 import { mulberry32 } from '../../lib/random'
 import { useKeys } from '../disturbance/useKeys'
@@ -8,7 +8,10 @@ import { player } from '../../systems/player'
 import { useDescent } from '../../descent/useDescent'
 import { MOON_SKY_DIR } from './sky'
 import { kayakCameraPose } from './kayakCamera'
-import { BELL, CORE, TENTACLE_ROOT, TENTACLE_TIP } from '../disturbance/glowPalette'
+import { useWorld } from '../../store/useWorld'
+import { exposure } from '../atmosphere/moonLight'
+import { usePaint } from '../../style/paint/paint'
+import { KayakBody, type KayakPose } from '../../hero/KayakBody'
 
 // ─────────────────────────────────────────────────────────────────────────────
 // The kayak: the disturbance at the surface (the human scale between the bay and the
@@ -18,9 +21,9 @@ import { BELL, CORE, TENTACLE_ROOT, TENTACLE_TIP } from '../disturbance/glowPale
 // It moves on the water plane only (y = the water level). It writes the shared
 // player state, so the SAME excitation rule that lights plankton around the
 // jellyfish lights the surface plankton around the kayak.
-// Drawn in light, in the same language as the glow jellyfish (below the surface):
-// translucent additive shells like its bell, a small bright core like its heart, and
-// lines of light in its tentacle gradient (sea-green → deep blue). Same colours.
+// This file is the CONTROLLER (keys, autopilot, shore collision, camera, paddle
+// swirls). The boat itself (lofted hull, pitching, banking, the paddle stroke) is
+// the hero asset in src/hero/KayakBody.tsx: it reads the pose written here.
 //   W / S  paddle forward / back     A / D  turn
 // ─────────────────────────────────────────────────────────────────────────────
 
@@ -30,9 +33,9 @@ const DRAG = 1.8
 const camLook = new Vector3()
 const forward = new Vector3()
 const target = new Vector3()
-const blade = new Vector3()
-const SPARKS = 420 // pool of paddle sparks
-const SPARK_LIFE = 1.3 // seconds
+const SPARKS = 480 // pool of paddle sparks
+const SPARK_LIFE = 1.4 // seconds
+const swirlTangent = new Vector3()
 const drift = new Vector3()
 
 // Autopilot: when the kayak paddles itself (the journey, or the page opened with
@@ -57,19 +60,18 @@ type Props = {
 }
 
 export function Kayak({ isWater, waterY, groundY, downhill, start }: Props) {
-  const group = useRef<Group>(null)
-  const paddle = useRef<Group>(null)
   const keys = useKeys()
+  // The pose the hero body reads (position on the water, heading, speed, paddling or not)
+  const pose = useMemo<KayakPose>(() => ({ position: new Vector3(), yaw: 0, speed: 0, paddling: false }), [])
   // Start turned a little left of the moon: it hangs in the upper right third of the frame
   const yaw = useRef(Math.atan2(-MOON_SKY_DIR.x, -MOON_SKY_DIR.z) + 0.32)
-  const stroke = useRef(0) // paddle phase (advances with speed)
   const velRef = useRef(new Vector3())
   const posRef = useRef<Vector3 | null>(null)
 
   // Paddle sparks: when a blade dips in, a little burst of flashing dinoflagellates
   // that spreads and fades (a pool of points reused round-robin)
   const sparksRef = useRef<Points>(null)
-  const sparkState = useRef({ vel: new Float32Array(SPARKS * 3), age: new Float32Array(SPARKS).fill(SPARK_LIFE), next: 0, rand: mulberry32(5), lastSide: 0 })
+  const sparkState = useRef({ vel: new Float32Array(SPARKS * 3), spin: new Float32Array(SPARKS), age: new Float32Array(SPARKS).fill(SPARK_LIFE), next: 0, rand: mulberry32(5) })
   const sparkGeometry = useMemo(() => {
     const geo = new BufferGeometry()
     geo.setAttribute('position', new Float32BufferAttribute(new Float32Array(SPARKS * 3), 3))
@@ -78,44 +80,7 @@ export function Kayak({ isWater, waterY, groundY, downhill, start }: Props) {
   }, [])
   useEffect(() => () => sparkGeometry.dispose(), [sparkGeometry])
   const glow = useMemo(() => createGlowTexture(), [])
-  // Drawn in light, like the glow jellyfish: lines in the tentacle gradient
-  // (sea-green → deep blue), built once: the gunwale (the hull's rim) as an ellipse,
-  // a keel line, and the paddle shaft
-  const lines = useMemo(() => {
-    const pos: number[] = []
-    const col: number[] = []
-    const seg = (a: number[], b: number[], ca: Color, cb: Color) => {
-      pos.push(...a, ...b)
-      col.push(ca.r, ca.g, ca.b, cb.r, cb.g, cb.b)
-    }
-    const N = 28
-    const rim = (i: number) => {
-      const t = (i / N) * Math.PI * 2
-      return [Math.sin(t) * 0.12, 0.035, Math.cos(t) * 0.48]
-    }
-    const along = (i: number) => (Math.cos((i / N) * Math.PI * 2) + 1) / 2 // 1 bow … 0 stern
-    const c1 = new Color()
-    const c2 = new Color()
-    for (let i = 0; i < N; i++) {
-      c1.copy(TENTACLE_TIP).lerp(TENTACLE_ROOT, 0.35 + 0.65 * along(i))
-      c2.copy(TENTACLE_TIP).lerp(TENTACLE_ROOT, 0.35 + 0.65 * along(i + 1))
-      seg(rim(i), rim(i + 1), c1, c2)
-    }
-    seg([0, -0.045, 0.46], [0, -0.045, -0.46], TENTACLE_ROOT, TENTACLE_TIP) // keel
-    const geo = new BufferGeometry()
-    geo.setAttribute('position', new Float32BufferAttribute(pos, 3))
-    geo.setAttribute('color', new Float32BufferAttribute(col, 3))
-    return geo
-  }, [])
-  const paddleLine = useMemo(() => {
-    const geo = new BufferGeometry()
-    geo.setAttribute('position', new Float32BufferAttribute([-0.36, 0, 0, 0, 0, 0, 0, 0, 0, 0.36, 0, 0], 3))
-    const r = TENTACLE_ROOT
-    const t = TENTACLE_TIP
-    geo.setAttribute('color', new Float32BufferAttribute([t.r, t.g, t.b, r.r, r.g, r.b, r.r, r.g, r.b, t.r, t.g, t.b], 3))
-    return geo
-  }, [])
-  useEffect(() => () => (lines.dispose(), paddleLine.dispose()), [lines, paddleLine])
+  const paintSparks = usePaint('dab') // the painted night: the swirls glow in the same colours as the plankton they stir
 
   // Be the player while the kayak is on the water: the plankton react to it
   useEffect(() => {
@@ -182,39 +147,18 @@ export function Kayak({ isWater, waterY, groundY, downhill, start }: Props) {
     player.speed = speed
     player.heading = yaw.current
 
-    // The body: float on the water, bob a little, face the heading
-    const g = group.current
-    if (g) {
-      g.position.set(pos.x, pos.y + 0.02 + Math.sin(performance.now() * 0.002) * 0.01, pos.z)
-      g.rotation.set(0, yaw.current, Math.sin(stroke.current) * 0.06)
-    }
-    // Paddle: alternate strokes, faster the faster you go
-    stroke.current += dt * (1.5 + speed * 5)
-    if (paddle.current) paddle.current.rotation.set(Math.sin(stroke.current) * 0.5, 0, Math.sin(stroke.current) * 0.9)
+    // The body reads this pose (the hero asset floats, pitches, banks and paddles itself)
+    pose.position.copy(pos)
+    pose.yaw = yaw.current
+    pose.speed = speed
+    pose.paddling = thrust !== 0 || speed > 0.25
 
-    // ── Paddle sparks: a burst each time a blade dips (the stroke changes side) ──
+    // ── Paddle swirls: advance the pool (new swirls are spawned by the body's onDip) ──
     const sp = sparksRef.current
-    if (sp && paddle.current) {
+    if (sp) {
       const st = sparkState.current
-      const side = Math.sign(Math.sin(stroke.current))
       const sPos = sp.geometry.attributes.position as BufferAttribute
       const sCol = sp.geometry.attributes.color as BufferAttribute
-      if (side !== st.lastSide && speed > 0.15) {
-        blade.set(0.36 * side, 0, 0)
-        paddle.current.localToWorld(blade)
-        for (let b = 0; b < 16; b++) {
-          const i = st.next
-          st.next = (st.next + 1) % SPARKS
-          st.age[i] = 0
-          const a = st.rand() * Math.PI * 2
-          const r = 0.2 + st.rand() * 0.5
-          sPos.setXYZ(i, blade.x + Math.cos(a) * 0.05, pos.y + 0.01, blade.z + Math.sin(a) * 0.05)
-          st.vel[i * 3] = Math.cos(a) * r
-          st.vel[i * 3 + 1] = 0
-          st.vel[i * 3 + 2] = Math.sin(a) * r
-        }
-      }
-      st.lastSide = side
       for (let i = 0; i < SPARKS; i++) {
         if (st.age[i] >= SPARK_LIFE) {
           sCol.setXYZ(i, 0, 0, 0)
@@ -222,6 +166,12 @@ export function Kayak({ isWater, waterY, groundY, downhill, start }: Props) {
         }
         st.age[i] += dt
         const life = 1 - st.age[i] / SPARK_LIFE
+        // Swirl: the velocity turns a little every frame (the sign = which side dipped),
+        // so each burst curls into a small eddy instead of spreading straight out
+        const turn = st.spin[i] * 2.4 * dt
+        const vx = st.vel[i * 3], vz = st.vel[i * 3 + 2]
+        st.vel[i * 3] = vx * Math.cos(turn) - vz * Math.sin(turn)
+        st.vel[i * 3 + 2] = vx * Math.sin(turn) + vz * Math.cos(turn)
         sPos.setXYZ(i, sPos.getX(i) + st.vel[i * 3] * dt * life, pos.y + 0.01, sPos.getZ(i) + st.vel[i * 3 + 2] * dt * life)
         const b = life * life * 2.2
         sCol.setXYZ(i, 0.55 * b, 1.7 * b, 2.2 * b)
@@ -238,36 +188,35 @@ export function Kayak({ isWater, waterY, groundY, downhill, start }: Props) {
     camera.lookAt(camLook)
   })
 
-  // Parts, in the glow jellyfish's language: translucent additive shells (like its
-  // bell), a small bright core (like its heart), lines of light (like its tentacles)
-  const shell = (scale: [number, number, number], position: [number, number, number] = [0, 0, 0], opacity = 0.32) => (
-    <mesh position={position} scale={scale}>
-      <sphereGeometry args={[1, 20, 12]} />
-      <meshBasicMaterial color={BELL} transparent opacity={opacity} side={DoubleSide} blending={AdditiveBlending} depthWrite={false} toneMapped={false} />
-    </mesh>
-  )
-  const lineMat = <lineBasicMaterial vertexColors transparent blending={AdditiveBlending} depthWrite={false} toneMapped={false} />
+  // A blade dips: a burst of flashing dinoflagellates that curls into an eddy,
+  // clockwise on one side and anticlockwise on the other (alternating with the stroke)
+  const onDip = (side: 1 | -1, at: Vector3) => {
+    const st = sparkState.current
+    if (pose.speed < 0.15) return
+    swirlTangent.set(-Math.sin(pose.yaw), 0, -Math.cos(pose.yaw)) // the boat's forward
+    const sPos = sparkGeometry.attributes.position as BufferAttribute
+    for (let b = 0; b < 18; b++) {
+      const i = st.next
+      st.next = (st.next + 1) % SPARKS
+      st.age[i] = 0
+      st.spin[i] = side
+      const a = st.rand() * Math.PI * 2
+      const r = 0.15 + st.rand() * 0.45
+      sPos.setXYZ(i, at.x + Math.cos(a) * 0.05, at.y, at.z + Math.sin(a) * 0.05)
+      // Outward from the blade, with a push backwards along the boat (the stroke's pull)
+      st.vel[i * 3] = Math.cos(a) * r - swirlTangent.x * 0.35
+      st.vel[i * 3 + 1] = 0
+      st.vel[i * 3 + 2] = Math.sin(a) * r - swirlTangent.z * 0.35
+    }
+  }
+
   return (
     <>
-    <points ref={sparksRef} geometry={sparkGeometry} frustumCulled={false}>
-      <pointsMaterial map={glow} vertexColors size={0.09} transparent depthWrite={false} blending={AdditiveBlending} toneMapped={false} />
-    </points>
-    <group ref={group}>
-      {shell([0.12, 0.05, 0.48], [0, 0, 0], 0.22)}
-      <lineSegments geometry={lines}>{lineMat}</lineSegments>
-      {shell([0.07, 0.11, 0.07], [0, 0.1, 0.04])}
-      {shell([0.045, 0.045, 0.045], [0, 0.23, 0.04], 0.4)}
-      {/* the paddler's heart: a small core of light, like the jellyfish's */}
-      <mesh position={[0, 0.12, 0.04]}>
-        <sphereGeometry args={[0.018, 10, 8]} />
-        <meshBasicMaterial color={CORE} toneMapped={false} />
-      </mesh>
-      <group ref={paddle} position={[0, 0.14, 0.02]}>
-        <lineSegments geometry={paddleLine}>{lineMat}</lineSegments>
-        {shell([0.03, 0.005, 0.06], [0.36, 0, 0], 0.5)}
-        {shell([0.03, 0.005, 0.06], [-0.36, 0, 0], 0.5)}
-      </group>
-    </group>
+      <points ref={sparksRef} geometry={sparkGeometry} frustumCulled={false}>
+        <pointsMaterial ref={paintSparks} map={glow} vertexColors size={0.09} transparent depthWrite={false} blending={AdditiveBlending} toneMapped={false} />
+      </points>
+      {/* The hero asset: the moon sets how lit the hull is; the gunwale glows more the faster you paddle */}
+      <KayakBody pose={pose} onDip={onDip} exposure={() => exposure(useWorld.getState().moonPhase)} excite={() => Math.min(1, pose.speed / 2)} />
     </>
   )
 }

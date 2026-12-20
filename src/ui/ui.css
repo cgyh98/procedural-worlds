@@ -352,6 +352,20 @@
 .concept-line {
   margin: 0;
 }
+/* How it's made: one quiet line under the concept (the techniques), a step down in size */
+.concept-how {
+  margin: 0;
+  color: var(--ui-text);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+.concept-how .concept-label {
+  display: block;
+  margin-bottom: 2px;
+  color: var(--ui-glow);
+  letter-spacing: 0.06em;
+  text-transform: lowercase;
+}
 .concept-details {
   display: flex;
   flex-direction: column;
@@ -449,6 +463,9 @@
 }
 .app.recording .legend {
   font-size: 13.5px;
+}
+.app.recording .concept-how {
+  font-size: 14.5px;
 }
 
 /* ---- Narrower screens ---- */
